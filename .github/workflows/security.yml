@@ -1,0 +1,66 @@
+# Security gate (docs/security/04_SECURITY_REMEDIATION_PLAN.md, P2-3).
+# Runs the full test suite (incl. security regression tests), dependency audit, secret scan and
+# container image scan. Third-party actions are pinned to full commit SHAs.
+name: security
+
+on:
+  push:
+    branches: [main, 'security/**']
+  pull_request:
+  schedule:
+    - cron: '0 2 * * 1' # weekly: new CVEs appear without code changes
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
+        env: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: vhgqc_test }
+        ports: ['55432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://postgres@localhost:55432/vhgqc_test
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm -w apps/api run typecheck && npm -w apps/api test
+      - run: npm -w apps/web run typecheck && npm -w apps/web test && npm -w apps/web run build
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with: { node-version: 22 }
+      # Production dependencies must have no CRITICAL advisories. Accepted HIGH: deepmerge-ts via prisma CLI
+      # (config loading only, no user input) — see docs/security/02_VULNERABILITY_REGISTER.md VULN-17.
+      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm audit --audit-level=critical || echo "::warning::dev-dependency advisories — review"
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@83373cf2f8c4db6e24b41c1a9b086bb9619e9cd3 # v2.3.7
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+
+  images:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - run: docker build -f deploy/Dockerfile.api -t vhgqc-api:ci . && docker build -f deploy/Dockerfile.web -t vhgqc-proxy:ci .
+      - name: Trivy (fail on fixable HIGH/CRITICAL in OS packages and libraries)
+        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+        with: { image-ref: vhgqc-api:ci, severity: 'CRITICAL,HIGH', ignore-unfixed: true, exit-code: '1' }
+      - uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+        with: { image-ref: vhgqc-proxy:ci, severity: 'CRITICAL,HIGH', ignore-unfixed: true, exit-code: '1' }
+      - name: Trivy config scan (Dockerfiles, compose)
+        uses: aquasecurity/trivy-action@18f2510ee396bbf400402947b394f2dd8c87dbb0 # v0.29.0
+        with: { scan-type: config, scan-ref: deploy, severity: 'CRITICAL,HIGH', exit-code: '0' }

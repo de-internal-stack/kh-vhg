@@ -58,7 +58,7 @@ services:
 
   # One-shot: (re)apply least-privilege roles/grants after every migration (deploy/db/roles.sql).
   db-roles:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
     restart: "no"
     <<: *hardening
     mem_limit: 128m
@@ -95,6 +95,7 @@ services:
       S3_FORCE_PATH_STYLE: "true"
       OFFLINE_SESSION_DAYS: ${OFFLINE_SESSION_DAYS:-7}
       SESSION_DAYS: ${SESSION_DAYS:-30}
+      SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-90}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
@@ -113,7 +114,7 @@ services:
     logging: *logging
 
   postgres:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
     restart: unless-stopped
     environment:
       POSTGRES_DB: vhgqc
@@ -139,7 +140,7 @@ services:
   # To use a managed S3 instead (AWS S3, GCS interop, R2…), set S3_ENDPOINT/keys in .env
   # and remove this service.
   s3:
-    image: chrislusf/seaweedfs:3.80
+    image: chrislusf/seaweedfs:3.80@sha256:1055999e08eed1789b0ae45d235126e4495e23d3fb9d6396293fd42539b1ae6a
     restart: unless-stopped
     entrypoint: ["/bin/sh", "-c"]
     command:

@@ -1,5 +1,5 @@
 # VHG QC web (PWA) built and served by Caddy, which is also the HTTPS reverse proxy.
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -10,6 +10,6 @@ RUN npm -w apps/web run build
 # Source maps are built (hidden) for debugging but never shipped to the public web root (VULN-18).
 RUN find apps/web/dist -name "*.map" -delete
 
-FROM caddy:2.8.4-alpine
+FROM caddy:2.8.4-alpine@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17
 COPY --from=build /app/apps/web/dist /srv
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

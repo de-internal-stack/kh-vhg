@@ -24,7 +24,7 @@ docker run --rm --network "$NET" -v "$DEST:/backup" \
   -e RCLONE_CONFIG_SRC_TYPE=s3 -e RCLONE_CONFIG_SRC_PROVIDER=Other \
   -e RCLONE_CONFIG_SRC_ENDPOINT="${S3_ENDPOINT:-http://s3:8333}" \
   -e RCLONE_CONFIG_SRC_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e RCLONE_CONFIG_SRC_SECRET_ACCESS_KEY="$S3_SECRET_KEY" \
-  rclone/rclone:1.68.2 copy "src:${S3_BUCKET:-vhgqc-attachments}" /backup/objects --fast-list
+  rclone/rclone:1.68.2@sha256:74c51b8817e5431bd6d7ed27cb2a50d8ee78d77f6807b72a41ef6f898845942b copy "src:${S3_BUCKET:-vhgqc-attachments}" /backup/objects --fast-list
 
 echo "[$STAMP] 3/3 Config + manifest"
 cp deploy/docker-compose.yml deploy/Caddyfile "$DEST/"
@@ -46,7 +46,7 @@ if [ -n "${BACKUP_OFFSITE_REMOTE:-}" ]; then
   echo "[$STAMP] off-site upload → $BACKUP_OFFSITE_REMOTE"
   ENVS=$(env | grep '^RCLONE_CONFIG_OFFSITE_' | cut -d= -f1 | sed 's/^/-e /')
   # shellcheck disable=SC2086
-  docker run --rm $ENVS -v "${BACKUP_DIR:-/var/backups/vhgqc}:/src:ro" rclone/rclone:1.68.2 \
+  docker run --rm $ENVS -v "${BACKUP_DIR:-/var/backups/vhgqc}:/src:ro" rclone/rclone:1.68.2@sha256:74c51b8817e5431bd6d7ed27cb2a50d8ee78d77f6807b72a41ef6f898845942b \
     copy /src "$BACKUP_OFFSITE_REMOTE" --include "$STAMP*" --include "$STAMP/**"
 fi
 
