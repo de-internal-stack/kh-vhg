@@ -1,11 +1,20 @@
 #!/usr/bin/env sh
 # Restore database + photos from a backup folder created by backup.sh.
 # DESTRUCTIVE for the target environment: replaces current data. Asks for confirmation.
-# Usage: sh deploy/scripts/restore.sh /var/backups/vhgqc/20261117T020000Z
+# Usage: sh deploy/scripts/restore.sh /var/backups/vhgqc/20261117T020000Z[.tar.gz.enc]
+#   Encrypted backups need the OFFLINE private key: BACKUP_PRIVATE_KEY=/path/backup-key.pem (asks for its passphrase).
 set -eu
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
-SRC="${1:?usage: restore.sh <backup-folder>}"
+SRC="${1:?usage: restore.sh <backup-folder | backup.tar.gz.enc>}"
 cd "$(dirname "$0")/../.."
+case "$SRC" in
+  *.tar.gz.enc)
+    TMP=$(mktemp -d)
+    trap 'rm -rf "$TMP"' EXIT
+    sh deploy/scripts/backup-crypto.sh decrypt "$SRC" "${BACKUP_PRIVATE_KEY:?set BACKUP_PRIVATE_KEY to the offline private key}" "$TMP"
+    SRC="$TMP/$(basename "${SRC%.tar.gz.enc}")"
+    ;;
+esac
 . deploy/.env
 COMPOSE="docker compose -f deploy/docker-compose.yml --env-file deploy/.env"
 ( cd "$SRC" && sha256sum -c SHA256SUMS )
