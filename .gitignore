@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.devdata/
+.env
+*.log
+test-results/
+playwright-report/
+apps/api/storage/
+.npmrc

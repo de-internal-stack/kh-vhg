@@ -1,0 +1,6 @@
+   Filter: ((deleted_at IS NULL) AND ((assigned_to = 'qc1'::text) OR ('qc1'::text = ANY (followers))))
+   Rows Removed by Filter: 8343
+ Planning Time: 3.074 ms
+ Execution Time: 3.526 ms
+(5 rows)
+

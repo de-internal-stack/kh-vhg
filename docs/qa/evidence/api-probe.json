@@ -1,0 +1,389 @@
+{
+  "base": "http://localhost:3000",
+  "at": "2026-11-18T09:07:39.530Z",
+  "summary": {
+    "PASS": 55,
+    "FAIL": 7,
+    "BLOCKED": 1
+  },
+  "results": [
+    {
+      "id": "QA-AUTH-01",
+      "title": "Login hợp lệ trả 200 + cookie HttpOnly, SameSite=Lax",
+      "status": "PASS",
+      "actual": "200 vhg_sid=***; Path=/; Expires=Fri, 18 Dec 2026 09:07:35 GMT; HttpOnly; SameSite=Lax"
+    },
+    {
+      "id": "QA-AUTH-02",
+      "title": "Sai mật khẩu / user không tồn tại → 401 cùng thông điệp chung",
+      "status": "PASS",
+      "actual": "401/401 \"Sai tên đăng nhập hoặc mật khẩu\" vs \"Sai tên đăng nhập hoặc mật khẩu\""
+    },
+    {
+      "id": "QA-AUTH-03",
+      "title": "Body rỗng / thiếu trường → 400",
+      "status": "PASS",
+      "actual": "400/400"
+    },
+    {
+      "id": "QA-AUTH-04",
+      "title": "Tên đăng nhập không phân biệt hoa thường (QC1)",
+      "status": "PASS",
+      "actual": "200"
+    },
+    {
+      "id": "QA-AUTH-05",
+      "title": "Mật khẩu 10.000 ký tự / Unicode tiếng Việt → 400/401, không 500",
+      "status": "PASS",
+      "actual": "400/401"
+    },
+    {
+      "id": "QA-AUTH-06",
+      "title": "/me: không cookie / cookie giả / cookie quá dài → 401",
+      "status": "PASS",
+      "actual": "401/401/401"
+    },
+    {
+      "id": "QA-AUTH-07",
+      "title": "Đăng xuất thu hồi phiên: cookie cũ → 401",
+      "status": "PASS",
+      "actual": "401"
+    },
+    {
+      "id": "QA-AUTH-08",
+      "title": "Đổi mật khẩu: sai mật khẩu hiện tại / mật khẩu mới < 8 ký tự → 400",
+      "status": "FAIL",
+      "actual": "400/429"
+    },
+    {
+      "id": "QA-AUTH-09",
+      "title": "Admin khoá user → phiên đang mở bị vô hiệu, không login được; mở khoá lại OK",
+      "status": "PASS",
+      "actual": "patch 200, me 401, login-locked 401, login-unlocked 200"
+    },
+    {
+      "id": "QA-CSRF-01",
+      "title": "POST thiếu header X-Requested-With → 403 csrf",
+      "status": "PASS",
+      "actual": "403"
+    },
+    {
+      "id": "QA-SCOPE-01",
+      "title": "QC1 chỉ nhận phiếu được giao/được theo dõi",
+      "status": "PASS",
+      "actual": "7 phiếu, ngoài phạm vi: không"
+    },
+    {
+      "id": "QA-SCOPE-02",
+      "title": "Merchandiser chỉ thấy phiếu mình theo dõi; không thấy CAPA/loads ngoài phạm vi",
+      "status": "PASS",
+      "actual": "4 phiếu (INS-001,INS-009,INS-PLY-56191,INS-PIG-DOVE), ngoài phạm vi: 0, loads: 0"
+    },
+    {
+      "id": "QA-SCOPE-03",
+      "title": "Danh bạ users trong pull không lộ username/passwordHash",
+      "status": "PASS",
+      "actual": "12 users, lộ: 0"
+    },
+    {
+      "id": "QA-SCOPE-04",
+      "title": "Tham số pull độc hại (cursor SQL, limit lớn) → 400",
+      "status": "PASS",
+      "actual": "400/400/400"
+    },
+    {
+      "id": "QA-PUSH-01",
+      "title": "QC tạo phiếu kiểm tra → rejected forbidden",
+      "status": "PASS",
+      "actual": "rejected forbidden"
+    },
+    {
+      "id": "QA-PUSH-02",
+      "title": "QC chuyển phiếu pending → approved (bỏ bước) → rejected",
+      "status": "PASS",
+      "actual": "rejected Không thể chuyển phiếu từ \"pending\" sang \"approved\""
+    },
+    {
+      "id": "QA-PUSH-03",
+      "title": "QC1 sửa phiếu của QC2 (IDOR) → rejected",
+      "status": "PASS",
+      "actual": "rejected forbidden"
+    },
+    {
+      "id": "QA-PUSH-04",
+      "title": "Luồng chuẩn: QC pending→draft→submitted; Lead duyệt; approvedAt do server đóng dấu",
+      "status": "PASS",
+      "actual": "applied/applied/applied approvedAt=2026-11-18T09:07:37.652Z"
+    },
+    {
+      "id": "QA-PUSH-05",
+      "title": "QC sửa nội dung phiếu đã duyệt → rejected",
+      "status": "PASS",
+      "actual": "rejected Phiếu đã nộp — không thể sửa"
+    },
+    {
+      "id": "QA-PUSH-06",
+      "title": "QC xoá/sửa lịch sử phiếu (history) → rejected",
+      "status": "PASS",
+      "actual": "history len 1 → rejected Lịch sử phiếu chỉ được bổ sung, không được sửa"
+    },
+    {
+      "id": "QA-PUSH-07",
+      "title": "Merchandiser: chỉ được đổi followers; đổi trạng thái → rejected",
+      "status": "PASS",
+      "actual": "followers applied, status rejected"
+    },
+    {
+      "id": "QA-PUSH-08",
+      "title": "Collection không cho ghi (users/pos) → rejected",
+      "status": "PASS",
+      "actual": "rejected/rejected"
+    },
+    {
+      "id": "QA-PUSH-09",
+      "title": "ID chứa ký tự SQL injection → 400",
+      "status": "PASS",
+      "actual": "400"
+    },
+    {
+      "id": "QA-PUSH-10",
+      "title": "> 200 mutation / lô → 400",
+      "status": "PASS",
+      "actual": "400"
+    },
+    {
+      "id": "QA-PUSH-11",
+      "title": "Lead tạo phiếu loại không hợp lệ / PO không tồn tại / assignee không tồn tại → rejected invalid",
+      "status": "PASS",
+      "actual": "rejected:invalid rejected:invalid rejected:invalid"
+    },
+    {
+      "id": "QA-PUSH-12",
+      "title": "Lead tạo phiếu với dueDate sai định dạng → không 500, giá trị được kiểm soát",
+      "status": "FAIL",
+      "actual": "200 applied (payload dueDate giữ \"31/02/2026\", cột due_date = NULL nếu applied)"
+    },
+    {
+      "id": "QA-PUSH-13",
+      "title": "Lead duyệt thẳng phiếu pending (bỏ bước nộp) → rejected",
+      "status": "PASS",
+      "actual": "rejected Không thể chuyển phiếu từ \"pending\" sang \"approved\""
+    },
+    {
+      "id": "QA-PUSH-14",
+      "title": "Lead trả lại phiếu không có lý do → rejected",
+      "status": "PASS",
+      "actual": "rejected Trả lại phiếu cần có lý do"
+    },
+    {
+      "id": "QA-PUSH-15",
+      "title": "QC tạo NCR: trạng thái closed → invalid; createdBy người khác → forbidden; hợp lệ → applied",
+      "status": "PASS",
+      "actual": "rejected:invalid / rejected:forbidden / applied"
+    },
+    {
+      "id": "QA-PUSH-16",
+      "title": "QC tự đóng NCR của mình / xoá NCR → forbidden",
+      "status": "PASS",
+      "actual": "rejected:forbidden / rejected:forbidden"
+    },
+    {
+      "id": "QA-PUSH-17",
+      "title": "QC ghi CAPA / shipExceptions → forbidden",
+      "status": "PASS",
+      "actual": "forbidden/forbidden"
+    },
+    {
+      "id": "QA-PUSH-18",
+      "title": "Chuỗi XSS lưu nguyên văn (escape là trách nhiệm UI) & trả về đúng",
+      "status": "PASS",
+      "actual": "applied"
+    },
+    {
+      "id": "QA-PUSH-19",
+      "title": "Bản ghi > 2 MB / ảnh base64 nhúng → rejected",
+      "status": "PASS",
+      "actual": "200 rejected / rejected"
+    },
+    {
+      "id": "QA-PUSH-20",
+      "title": "QC sửa load không được giao → forbidden",
+      "status": "BLOCKED",
+      "actual": "không có load mẫu"
+    },
+    {
+      "id": "QA-PUSH-21",
+      "title": "QC \"hồi sinh\" NCR đã bị Lead xoá bằng upsert baseVersion mới",
+      "status": "FAIL",
+      "actual": "lead delete applied, QC re-upsert → applied "
+    },
+    {
+      "id": "QA-IDEM-01",
+      "title": "Gửi lại cùng mutationId → áp dụng đúng 1 lần",
+      "status": "PASS",
+      "actual": "v2 / v2"
+    },
+    {
+      "id": "QA-IDEM-02",
+      "title": "User khác gửi lại mutationId của người khác → không được nhận kết quả/dữ liệu của họ",
+      "status": "FAIL",
+      "actual": "qc2 replay → applied; dữ liệu phiếu của qc1 bị trả cho qc2: true"
+    },
+    {
+      "id": "QA-CONC-01",
+      "title": "10 request đồng thời sửa cùng 1 trường cùng baseVersion → đúng 1 applied, 9 conflict",
+      "status": "PASS",
+      "actual": "applied=1 conflict=9 other=0"
+    },
+    {
+      "id": "QA-CONC-02",
+      "title": "5 request đồng thời sửa 5 trường khác nhau → tất cả applied, không mất dữ liệu",
+      "status": "PASS",
+      "actual": "applied,applied,applied,applied,applied merged=true"
+    },
+    {
+      "id": "QA-CONF-01",
+      "title": "QC2 đánh dấu xử lý conflict của QC1 → 403",
+      "status": "PASS",
+      "actual": "403"
+    },
+    {
+      "id": "QA-ATT-01",
+      "title": "Merchandiser upload ảnh → 403",
+      "status": "PASS",
+      "actual": "403"
+    },
+    {
+      "id": "QA-ATT-02",
+      "title": "Upload file không phải ảnh (đổi đuôi .png) → 422",
+      "status": "PASS",
+      "actual": "422 invalid_image"
+    },
+    {
+      "id": "QA-ATT-03",
+      "title": "Sai checksum → 422",
+      "status": "PASS",
+      "actual": "422 checksum_mismatch"
+    },
+    {
+      "id": "QA-ATT-04",
+      "title": "QC1 upload ảnh hợp lệ vào phiếu của mình → 201; tải full & thumb → 200",
+      "status": "PASS",
+      "actual": "201/200/200 retry-duplicate=true"
+    },
+    {
+      "id": "QA-ATT-05",
+      "title": "QC2 tải ảnh của phiếu QC1 → 404; không cookie → 401",
+      "status": "PASS",
+      "actual": "404/401"
+    },
+    {
+      "id": "QA-ATT-06",
+      "title": "IDOR: QC2 tự tạo NCR chứa URL ảnh của phiếu QC1 → vẫn không được xem ảnh",
+      "status": "FAIL",
+      "actual": "NCR push applied; GET ảnh của QC1 bởi QC2 → 200"
+    },
+    {
+      "id": "QA-ATT-07",
+      "title": "Dùng lại attachment id cho bản ghi khác → 409",
+      "status": "PASS",
+      "actual": "409"
+    },
+    {
+      "id": "QA-ATT-08",
+      "title": "entityId path traversal \"../../etc\" / entityType lạ → 400",
+      "status": "PASS",
+      "actual": "400/400/404"
+    },
+    {
+      "id": "QA-ATT-09",
+      "title": "Ảnh \"bom giải nén\" 8000×7000 px (56 MP > giới hạn 50 MP) → 422, server không treo",
+      "status": "PASS",
+      "actual": "422 Tệp không phải ảnh hợp lệ hoặc đã hỏng (766811 bytes, 16 ms)"
+    },
+    {
+      "id": "QA-ATT-10",
+      "title": "File > 25 MB → 413",
+      "status": "PASS",
+      "actual": "413"
+    },
+    {
+      "id": "QA-ADM-01",
+      "title": "QC / Lead gọi API quản trị user, audit → 403",
+      "status": "PASS",
+      "actual": "403/403/403/403"
+    },
+    {
+      "id": "QA-ADM-02",
+      "title": "Danh sách user (admin) không trả passwordHash",
+      "status": "PASS",
+      "actual": "200, 12 users"
+    },
+    {
+      "id": "QA-ADM-03",
+      "title": "Tạo user: mật khẩu yếu → 400; trùng username → 409; hợp lệ → 200",
+      "status": "PASS",
+      "actual": "400/409/200"
+    },
+    {
+      "id": "QA-ADM-04",
+      "title": "Admin tự hạ quyền / tự khoá → 400; sửa user không tồn tại → 404",
+      "status": "PASS",
+      "actual": "400/400/404"
+    },
+    {
+      "id": "QA-ADM-05",
+      "title": "PO: Lead upsert hợp lệ → 200, qty âm → 400, QC → 403; tổng qty = Σ dòng",
+      "status": "PASS",
+      "actual": "200/400/403 qty=15 etd=2026-12-31"
+    },
+    {
+      "id": "QA-ADM-06",
+      "title": "PO ngày ETD không tồn tại (2026-02-31) → 400",
+      "status": "FAIL",
+      "actual": "200, etd lưu = 2026-03-03"
+    },
+    {
+      "id": "QA-MISC-01",
+      "title": "Route không tồn tại → 404 JSON",
+      "status": "PASS",
+      "actual": "404"
+    },
+    {
+      "id": "QA-MISC-02",
+      "title": "JSON sai cú pháp → 400 (không 500, không lộ stack)",
+      "status": "PASS",
+      "actual": "400 {\"error\":{\"code\":\"FST_ERR_CTP_INVALID_JSON_BODY\",\"message\":\"Body is not valid JSON but content-type "
+    },
+    {
+      "id": "QA-MISC-03",
+      "title": "Body > 1 MB vào endpoint thường → 413",
+      "status": "PASS",
+      "actual": "413"
+    },
+    {
+      "id": "QA-MISC-04",
+      "title": "Security headers (nosniff, frame, HSTS, không x-powered-by)",
+      "status": "PASS",
+      "actual": "{\"nosniff\":\"nosniff\",\"frame\":\"SAMEORIGIN\",\"hsts\":\"max-age=31536000; includeSubDomains\",\"xpb\":null}"
+    },
+    {
+      "id": "QA-MISC-05",
+      "title": "Swagger UI /api/docs không công khai khi chưa đăng nhập",
+      "status": "FAIL",
+      "actual": "200 (17 paths công khai)"
+    },
+    {
+      "id": "QA-MISC-06",
+      "title": "Webhook khi chưa cấu hình secret → 503; sai token → 401/503",
+      "status": "PASS",
+      "actual": "503"
+    },
+    {
+      "id": "QA-MISC-07",
+      "title": "Health → 200 {db:true, storage:true}",
+      "status": "PASS",
+      "actual": "{\"status\":\"ok\",\"db\":true,\"storage\":true,\"storageDriver\":\"fs\",\"time\":\"2026-11-18T09:07:39.522Z\"}"
+    }
+  ]
+}

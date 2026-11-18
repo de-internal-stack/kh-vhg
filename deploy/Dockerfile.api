@@ -1,0 +1,36 @@
+# VHG QC API — multi-stage production image (context: repository root)
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci -w apps/api --include-workspace-root=false --no-audit --no-fund
+COPY apps/api apps/api
+RUN cd apps/api && npx prisma generate && npm run build
+
+FROM node:22-alpine AS prod-deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+RUN npm ci -w apps/api --include-workspace-root=false --omit=dev --no-audit --no-fund
+COPY apps/api/prisma apps/api/prisma
+RUN cd apps/api && npx prisma generate
+
+FROM node:22-alpine
+ENV NODE_ENV=production
+WORKDIR /app
+RUN apk add --no-cache tini wget
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/apps/api/dist ./apps/api/dist
+COPY apps/api/prisma ./apps/api/prisma
+COPY apps/api/package.json ./apps/api/
+WORKDIR /app/apps/api
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null || exit 1
+# Migrations are forward-only and additive (see docs/DATABASE.md). They run in the one-shot
+# "migrate" compose service as the DB owner; the API itself connects as the least-privilege
+# role vhgqc_app (deploy/db/roles.sql) and therefore cannot run DDL.
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "dist/server.js"]

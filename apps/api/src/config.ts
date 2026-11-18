@@ -1,0 +1,46 @@
+import { z } from 'zod';
+
+const bool = (d: string) => z.string().default(d).transform((v) => v === 'true' || v === '1');
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().default(3000),
+  HOST: z.string().default('0.0.0.0'),
+  LOG_LEVEL: z.string().default('info'),
+  DATABASE_URL: z.string().min(1),
+  APP_ORIGIN: z.string().default('http://localhost:5173'),
+  /** Extra allowed origins (comma-separated), e.g. a temporary tunnel URL. */
+  APP_EXTRA_ORIGINS: z.string().default(''),
+  SESSION_DAYS: z.coerce.number().positive().default(30),
+  OFFLINE_SESSION_DAYS: z.coerce.number().positive().default(7),
+  STORAGE_DRIVER: z.enum(['s3', 'fs']).default('fs'),
+  FS_STORAGE_DIR: z.string().default('./storage'),
+  S3_ENDPOINT: z.string().optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_BUCKET: z.string().default('vhgqc-attachments'),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  S3_FORCE_PATH_STYLE: bool('true'),
+  MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
+  MAX_IMAGE_PIXELS: z.coerce.number().positive().default(50_000_000),
+  THUMB_MAX_EDGE: z.coerce.number().int().positive().default(360),
+  TRUST_PROXY: bool('true'),
+  LOGIN_RATE_MAX: z.coerce.number().int().positive().default(10),
+  COOKIE_SECURE: bool('true'),
+  // Shared secret for the Base Service PO webhook (≥ 24 chars). Empty = webhook disabled.
+  BASE_WEBHOOK_SECRET: z.string().default(''),
+});
+
+export type Config = z.infer<typeof schema>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    throw new Error('Invalid configuration: ' + parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+  }
+  const c = parsed.data;
+  if (c.STORAGE_DRIVER === 's3' && (!c.S3_ACCESS_KEY || !c.S3_SECRET_KEY)) {
+    throw new Error('STORAGE_DRIVER=s3 requires S3_ACCESS_KEY and S3_SECRET_KEY');
+  }
+  return c;
+}

@@ -1,0 +1,311 @@
+// VHG QC — PostgreSQL schema.
+// Business records (inspections, NCRs, CAPAs, loads...) keep their indexed/queried
+// fields as typed columns. The type-specific form content (BM-VHGLF-02 document,
+// checklist, stages...) lives in `payload` (JSONB) because its shape differs per
+// inspection type (PLY/WW/DIR/PIG/FIN/LCR/UVC/PHL). See docs/DATABASE.md.
+//
+// Every synced table has:
+//   version  — optimistic concurrency counter (incremented on each write)
+//   seq      — global change sequence (nextval('change_seq')) used as sync cursor
+//   field_versions — {topLevelField: version-at-last-change} for field-level merge
+//   deleted_at — tombstone (soft delete) so offline clients learn about deletions
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  lead
+  qc
+  mer
+}
+
+model User {
+  id           String    @id
+  username     String    @unique
+  name         String
+  role         Role
+  initials     String
+  color        String    @default("#6b7280")
+  org          String?
+  passwordHash String    @map("password_hash")
+  active       Boolean   @default(true)
+  // bump to invalidate offline permission caches when role/scope changes
+  authVersion  Int       @default(1) @map("auth_version")
+  version      Int       @default(1)
+  seq          BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions     Session[]
+
+  @@index([seq])
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id")
+  tokenHash  String    @unique @map("token_hash")
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PurchaseOrder {
+  id        String    @id
+  product   String
+  factory   String
+  buyer     String
+  etd       DateTime? @db.Date
+  qty       Int       @default(0)
+  customFields Json   @default("[]") @map("custom_fields")
+  sourceUrl String?   @map("source_url")
+  version   Int       @default(1)
+  seq       BigInt    @default(dbgenerated("nextval('change_seq')"))
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  lines     PoLine[]
+
+  @@index([seq])
+  @@map("purchase_orders")
+}
+
+model PoLine {
+  id   String        @id @default(uuid()) @db.Uuid
+  poId String        @map("po_id")
+  no   Int
+  code String
+  name String
+  qty  Int
+  unit String
+  attrs Json   @default("[]")
+  po   PurchaseOrder @relation(fields: [poId], references: [id], onDelete: Cascade)
+
+  @@unique([poId, no])
+  @@map("po_lines")
+}
+
+model Inspection {
+  id            String    @id
+  type          String
+  poId          String    @map("po_id")
+  assignedTo    String?   @map("assigned_to")
+  createdBy     String?   @map("created_by")
+  status        String
+  dueDate       DateTime? @map("due_date") @db.Timestamptz(3)
+  submittedAt   DateTime? @map("submitted_at") @db.Timestamptz(3)
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(3)
+  followers     String[]  @default([])
+  poIds         String[]  @default([]) @map("po_ids")
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@index([assignedTo, status])
+  @@index([poId])
+  @@index([status])
+  @@map("inspections")
+}
+
+model Ncr {
+  id            String    @id
+  inspId        String?   @map("insp_id")
+  poId          String?   @map("po_id")
+  severity      String?
+  status        String
+  createdBy     String?   @map("created_by")
+  followers     String[]  @default([])
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@index([poId])
+  @@index([status])
+  @@map("ncrs")
+}
+
+model Capa {
+  id            String    @id
+  ncrId         String?   @map("ncr_id")
+  poId          String?   @map("po_id")
+  status        String
+  responsible   String?
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@index([ncrId])
+  @@map("capas")
+}
+
+model ContainerLoad {
+  id            String    @id
+  poId          String?   @map("po_id")
+  assignedTo    String?   @map("assigned_to")
+  status        String
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@map("container_loads")
+}
+
+model Notification {
+  id            String    @id
+  toUser        String    @map("to_user")
+  read          Boolean   @default(false)
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([toUser, seq])
+  @@index([seq])
+  @@map("notifications")
+}
+
+model ShipException {
+  id            String    @id // = PO id
+  payload       Json
+  fieldVersions Json      @default("{}") @map("field_versions")
+  version       Int       @default(1)
+  seq           BigInt    @default(dbgenerated("nextval('change_seq')"))
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  updatedBy     String?   @map("updated_by")
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([seq])
+  @@map("ship_exceptions")
+}
+
+model Attachment {
+  id               String    @id @db.Uuid
+  entityType       String    @map("entity_type")
+  entityId         String    @map("entity_id")
+  originalFilename String?   @map("original_filename")
+  objectKey        String?   @map("object_key")
+  thumbnailKey     String?   @map("thumbnail_key")
+  mimeType         String?   @map("mime_type")
+  sizeBytes        Int?      @map("size_bytes")
+  width            Int?
+  height           Int?
+  checksum         String?   // sha256 hex of stored object
+  caption          String?
+  sortOrder        Int       @default(0) @map("sort_order")
+  uploadedBy       String    @map("uploaded_by")
+  uploadStatus     String    @default("pending") @map("upload_status") // pending | uploaded | deleted
+  // set when the owning record no longer references this attachment (orphan GC)
+  unreferencedAt   DateTime? @map("unreferenced_at") @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([uploadStatus, unreferencedAt])
+  @@map("attachments")
+}
+
+model ProcessedMutation {
+  mutationId String   @id @map("mutation_id") @db.Uuid
+  userId     String   @map("user_id")
+  result     Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("processed_mutations")
+}
+
+model SyncConflict {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id")
+  collection    String
+  entityId      String    @map("entity_id")
+  baseVersion   Int       @map("base_version")
+  serverVersion Int       @map("server_version")
+  fields        String[]
+  clientPayload Json      @map("client_payload")
+  serverPayload Json      @map("server_payload")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  resolvedAt    DateTime? @map("resolved_at") @db.Timestamptz(3)
+  resolution    String?
+
+  @@index([userId, resolvedAt])
+  @@map("sync_conflicts")
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  userId     String?  @map("user_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  detail     Json?
+  ip         String?
+
+  @@index([entityType, entityId])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+model WebhookEvent {
+  id          String    @id @db.Uuid
+  source      String
+  eventKey    String    @map("event_key")
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  contentType String?   @map("content_type")
+  headers     Json      @default("{}")
+  payload     Json?
+  rawBody     String?   @map("raw_body")
+  status      String    @default("received") // received | processed | partial | ignored | failed
+  error       String?
+  poIds       String[]  @default([]) @map("po_ids")
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  @@unique([source, eventKey])
+  @@index([receivedAt])
+  @@map("webhook_events")
+}

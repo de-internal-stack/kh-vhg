@@ -1,0 +1,4600 @@
+{
+ "DB": {
+  "inspections": [
+   {
+    "id": "INS-001",
+    "type": "DIR",
+    "poId": "PO-48150",
+    "assignedTo": "qc1",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-19T08:04:44.259Z",
+    "status": "submitted",
+    "submittedAt": "2026-11-17T06:04:44.259Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp0",
+      "label": "Rough Mill (Cutting, sawing, planning, glueing, Distressing…)",
+      "spec": "Verify material with master sample. Reject non-conforming materials (dead knots, blue stain, water mark, sap gum…). MC% ≤ 10%.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp1",
+      "label": "Machining (drilling, shaping, routering…) stage · Assembly",
+      "spec": "MC% must be ≤ 10%. Prefer within 6–9%.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp2",
+      "label": "Sanding",
+      "spec": "Must be smooth. No sanding marks, glue marks. All edges should be sanded radius as master sample.",
+      "kind": "visual"
+     },
+     {
+      "result": "fail",
+      "value": "",
+      "note": "13/60 pcs mẫu",
+      "failDesc": "Hairline, pinholes trên frame AF TIMBER sau topcoat",
+      "severity": "major",
+      "photos": [],
+      "id": "cp3",
+      "label": "Finishing stage",
+      "spec": "Approved color panel. All components in the product should match color and gloss.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp4",
+      "label": "Preparation before packing",
+      "spec": "Approved carton layout; standard for hardware bag, desiccant, law label; MTL packing test or in-house test report.",
+      "kind": "visual"
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     },
+     {
+      "at": "2026-11-17T06:04:44.259Z",
+      "by": "qc1",
+      "action": "submit"
+     }
+    ],
+    "followers": [
+     "mer1"
+    ],
+    "pos": [
+     "PO-48150",
+     "PO-48151",
+     "PO-48153"
+    ],
+    "doc": {
+     "header": {
+      "mode": "Inline",
+      "factory": "#96",
+      "date": "2026-11-03",
+      "customer": "Fabuwood",
+      "color": "TIMBER",
+      "supplier": "VVT",
+      "collection": "Door",
+      "reportedBy": "D.Ly",
+      "approvedBy": "Mr. Tín"
+     },
+     "rows": [
+      {
+       "po": "PO 48151",
+       "desc": "Door",
+       "code": "DS GTI VSD30",
+       "qo": 28,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB18",
+       "qo": 56,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER DB24",
+       "qo": 140,
+       "qi": 12,
+       "cr": 0,
+       "ma": 3,
+       "mi": 0,
+       "rj": 3,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER DB18",
+       "qo": 120,
+       "qi": 12,
+       "cr": 0,
+       "ma": 3,
+       "mi": 0,
+       "rj": 3,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B33",
+       "qo": 100,
+       "qi": 12,
+       "cr": 0,
+       "ma": 2,
+       "mi": 0,
+       "rj": 2,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B15",
+       "qo": 100,
+       "qi": 12,
+       "cr": 0,
+       "ma": 2,
+       "mi": 0,
+       "rj": 2,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B09FD",
+       "qo": 110,
+       "qi": 12,
+       "cr": 0,
+       "ma": 3,
+       "mi": 0,
+       "rj": 3,
+       "rm": "Inline"
+      }
+     ],
+     "material": "Birch, White Oak",
+     "sec": {
+      "moist": {
+       "cap": "PO 48151 DS GTI, PO 48153 DS GTR",
+       "photos": []
+      },
+      "dim": {
+       "cap": "PO 48151 DS GTI VSD30, PO 48153 DS GTR DB18 · PO 48150 AF TIMBER DB24 / DB18",
+       "photos": []
+      },
+      "finish": {
+       "cap": "PO 48150 AF TIMBER",
+       "photos": []
+      },
+      "topcoat": {
+       "cap": "PO 48150 AF TIMBER",
+       "photos": []
+      },
+      "color": {
+       "cap": "Color comparison with the master sample",
+       "photos": []
+      }
+     },
+     "defects": [
+      {
+       "t": "PO 48150 AF TIMBER DB24 Hairline, Pinholes 3/12 Pcs",
+       "photos": []
+      },
+      {
+       "t": "PO 48150 AF TIMBER DB18 Cracks, Pinholes 3/12 Pcs",
+       "photos": []
+      },
+      {
+       "t": "PO 48150 AF TIMBER B33 Hairline, Pinholes 2/12 Pcs",
+       "photos": []
+      },
+      {
+       "t": "PO 48150 AF TIMBER B15 Hairline, 2/12 Pcs",
+       "photos": []
+      },
+      {
+       "t": "PO 48150 AF TIMBER B09FD Hairline, Pinholes 3/12 Pcs",
+       "photos": []
+      }
+     ],
+     "conclusion": "fail",
+     "note": "Frame AF TIMBER (PO 48150) có hairline/pinholes sau topcoat 13/60 pcs mẫu — cần xưởng #96 xử lý chà sửa, sơn lại và kiểm lại toàn lô."
+    }
+   },
+   {
+    "id": "INS-002",
+    "type": "FIN",
+    "poId": "PO-48153",
+    "assignedTo": "qc2",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-18T08:04:44.259Z",
+    "status": "submitted",
+    "submittedAt": "2026-11-16T12:04:44.259Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk0",
+      "label": "Carton layout đúng bản duyệt",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk1",
+      "label": "PO sticker / shipping mark đúng PO, SKU",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk2",
+      "label": "Hardware bag / blister đủ, dán kín",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk3",
+      "label": "Desiccant bag (gói hút ẩm)",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk4",
+      "label": "Law label",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk5",
+      "label": "Vật liệu đóng gói: foam, nẹp góc, PE",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk6",
+      "label": "Số kiện khớp packing list",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk7",
+      "label": "Drop test / MTL packing test",
+      "spec": "",
+      "kind": "visual"
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc2"
+     },
+     {
+      "at": "2026-11-16T12:04:44.259Z",
+      "by": "qc2",
+      "action": "submit"
+     }
+    ],
+    "followers": [],
+    "doc": {
+     "header": {
+      "date": "2026-11-17",
+      "factory": "Xưởng #96",
+      "customer": "Fabuwood",
+      "level": "G-II",
+      "aqlMa": "2.5",
+      "aqlMi": "4.0",
+      "inspector": "Bùi Thái Văn"
+     },
+     "rows": [
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB18",
+       "qo": 56,
+       "qi": 13,
+       "cr": 0,
+       "ma": 3,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Hairline scratches 3 pcs"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB12",
+       "qo": 40,
+       "qi": 8,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Final"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB30",
+       "qo": 36,
+       "qi": 8,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Final"
+      }
+     ],
+     "defects": [
+      {
+       "t": "PO 48153 DS GTR DB18 — Hairline scratches 3/60 pcs",
+       "photos": []
+      }
+     ],
+     "conclusion": "cond",
+     "note": ""
+    }
+   },
+   {
+    "id": "INS-003",
+    "type": "DIR",
+    "poId": "PO-48150",
+    "assignedTo": "qc1",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-14T08:04:44.259Z",
+    "status": "approved",
+    "approvedAt": "2026-11-15T08:04:44.259Z",
+    "submittedAt": "2026-11-14T08:04:44.259Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp0",
+      "label": "Rough Mill (Cutting, sawing, planning, glueing, Distressing…)",
+      "spec": "Verify material with master sample. Reject non-conforming materials (dead knots, blue stain, water mark, sap gum…). MC% ≤ 10%.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp1",
+      "label": "Machining (drilling, shaping, routering…) stage · Assembly",
+      "spec": "MC% must be ≤ 10%. Prefer within 6–9%.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp2",
+      "label": "Sanding",
+      "spec": "Must be smooth. No sanding marks, glue marks. All edges should be sanded radius as master sample.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp3",
+      "label": "Finishing stage",
+      "spec": "Approved color panel. All components in the product should match color and gloss.",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "cp4",
+      "label": "Preparation before packing",
+      "spec": "Approved carton layout; standard for hardware bag, desiccant, law label; MTL packing test or in-house test report.",
+      "kind": "visual"
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     },
+     {
+      "at": "2026-11-14T08:04:44.259Z",
+      "by": "qc1",
+      "action": "submit"
+     }
+    ],
+    "followers": [],
+    "pos": [
+     "PO-48150",
+     "PO-48151",
+     "PO-48153"
+    ],
+    "doc": {
+     "header": {
+      "mode": "Inline",
+      "factory": "#96",
+      "date": "2026-11-02",
+      "customer": "Fabuwood",
+      "color": "TIMBER",
+      "supplier": "VVT",
+      "collection": "Door",
+      "reportedBy": "D.Ly",
+      "approvedBy": "Mr. Tín"
+     },
+     "rows": [
+      {
+       "po": "PO 48151",
+       "desc": "Door",
+       "code": "DS GTI VSD30",
+       "qo": 28,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB18",
+       "qo": 56,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER DB24",
+       "qo": 140,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER DB18",
+       "qo": 120,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B33",
+       "qo": 100,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B15",
+       "qo": 100,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      },
+      {
+       "po": "PO 48150",
+       "desc": "Frame",
+       "code": "AF TIMBER B09FD",
+       "qo": 110,
+       "qi": 12,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Inline"
+      }
+     ],
+     "material": "Birch, White Oak",
+     "sec": {
+      "moist": {
+       "cap": "PO 48151 DS GTI, PO 48153 DS GTR",
+       "photos": []
+      },
+      "dim": {
+       "cap": "PO 48151 DS GTI VSD30, PO 48153 DS GTR DB18 · PO 48150 AF TIMBER DB24 / DB18",
+       "photos": []
+      },
+      "finish": {
+       "cap": "PO 48150 AF TIMBER",
+       "photos": []
+      },
+      "topcoat": {
+       "cap": "PO 48150 AF TIMBER",
+       "photos": []
+      },
+      "color": {
+       "cap": "Color comparison with the master sample",
+       "photos": []
+      }
+     },
+     "defects": [],
+     "conclusion": "pass",
+     "note": ""
+    }
+   },
+   {
+    "id": "INS-004",
+    "type": "PLY",
+    "poId": "PO-48201",
+    "assignedTo": "qc3",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-16T08:04:44.259Z",
+    "status": "approved",
+    "approvedAt": "2026-11-16T08:04:44.259Z",
+    "submittedAt": "2026-11-16T02:04:44.259Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimW",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W2440 mm",
+      "spec": "2440 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimD",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W1220 mm",
+      "spec": "1220 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "square",
+      "sec": "I",
+      "label": "Squareness check 垂直度检查",
+      "spec": "Độ vuông góc theo bản vẽ / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "thick",
+      "sec": "I",
+      "label": "Thickness check 厚度检查",
+      "spec": "Theo PO (mẫu báo cáo: size 12.15 – 12.24 mm)",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "moist",
+      "sec": "I",
+      "label": "Moisture check 湿度检查 — Check MC% for plywood",
+      "spec": "8% – 10%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "gloss",
+      "sec": "I",
+      "label": "Gloss check 光泽检查",
+      "spec": "35 ± 5%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "density",
+      "sec": "I",
+      "label": "Density check 密度检查",
+      "spec": "Ghi số đo thực tế kg/m³",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "adh",
+      "sec": "I",
+      "label": "Adhesion test 附着力测试",
+      "spec": "Đạt 4B theo ASTM D3359",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ]
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "front",
+      "sec": "II",
+      "label": "Front 正面",
+      "spec": "Ảnh mặt trước — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceA"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "back",
+      "sec": "II",
+      "label": "Back 背面",
+      "spec": "Ảnh mặt sau — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceB"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "plies",
+      "sec": "II",
+      "label": "7 plies 7层",
+      "spec": "Ảnh mặt cắt — kết cấu lõi 7 lớp",
+      "kind": "photo"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pps",
+      "sec": "III",
+      "label": "Verify against the approved PPS sample",
+      "spec": "Observe from a distance of 800–1000 mm 观察距离为 800 – 1000 毫米",
+      "kind": "photo"
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc3"
+     },
+     {
+      "at": "2026-11-16T02:04:44.259Z",
+      "by": "qc3",
+      "action": "submit"
+     }
+    ],
+    "followers": [],
+    "doc": {
+     "header": {
+      "reportNo": "VHGLF 17112026",
+      "factoryFull": "Viet Ply",
+      "product": "Plywood 4x8 D+/D 12 mm",
+      "itemNo": "PLY-4X8-D+-12, PLY-4X8-D+-18",
+      "poNumber": "48201",
+      "dimension": "W2440 x D1220 x H12 mm",
+      "pkg": "Pallet height 栈板高度 ≤ 915mm",
+      "weight": "",
+      "qty": 1000,
+      "sampling": 80,
+      "inspectors": "Văn Sử",
+      "size": "4x8 (2440×1220)",
+      "faceA": "D+",
+      "faceB": "D",
+      "uv": ""
+     },
+     "reqNote": {},
+     "ppsPhotos": [],
+     "defects": [],
+     "rej": 0,
+     "deviations": "",
+     "requirement": "",
+     "conclusion": "pass"
+    }
+   },
+   {
+    "id": "INS-005",
+    "type": "WW",
+    "poId": "PO-48180",
+    "assignedTo": "qc4",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-12T08:04:44.259Z",
+    "status": "approved",
+    "approvedAt": "2026-11-13T04:04:44.259Z",
+    "submittedAt": "2026-11-12T18:04:44.259Z",
+    "checklistItems": [
+     {
+      "id": "row0",
+      "label": "CAB-WW-B30 · Cabinet set",
+      "spec": "SL SX 70 · SL kiểm 13",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row1",
+      "label": "CAB-WW-W3036 · Cabinet set",
+      "spec": "SL SX 50 · SL kiểm 8",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc4"
+     },
+     {
+      "at": "2026-11-12T18:04:44.259Z",
+      "by": "qc4",
+      "action": "submit"
+     }
+    ],
+    "followers": [],
+    "doc": {
+     "header": {
+      "date": "2026-11-17",
+      "factory": "Maxhome",
+      "po": "48180"
+     },
+     "items": [
+      {
+       "po": "PO-48180",
+       "code": "CAB-WW-B30",
+       "part": "Cabinet set",
+       "slsx": 70,
+       "slkiem": 13,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-48180",
+       "code": "CAB-WW-W3036",
+       "part": "Cabinet set",
+       "slsx": 50,
+       "slkiem": 8,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      }
+     ],
+     "load": {},
+     "improve": [],
+     "note": "* Đánh dấu ✔ nếu ĐẠT và x nếu KHÔNG ĐẠT",
+     "conclusion": "pass"
+    }
+   },
+   {
+    "id": "INS-006",
+    "type": "PIG",
+    "poId": "PO-48150",
+    "assignedTo": "qc1",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-22T08:04:44.259Z",
+    "status": "pending",
+    "submittedAt": null,
+    "checklistItems": null,
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     }
+    ],
+    "followers": []
+   },
+   {
+    "id": "INS-007",
+    "type": "LCR",
+    "poId": "PO-48151",
+    "assignedTo": "qc2",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-20T08:04:44.259Z",
+    "status": "pending",
+    "submittedAt": null,
+    "checklistItems": null,
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc2"
+     }
+    ],
+    "followers": []
+   },
+   {
+    "id": "INS-008",
+    "type": "FIN",
+    "poId": "PO-48153",
+    "assignedTo": "qc3",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-15T08:04:44.259Z",
+    "status": "rejected",
+    "rejectReason": "Cần chụp ảnh đầy đủ hơn",
+    "submittedAt": "2026-11-14T20:04:44.259Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk0",
+      "label": "Carton layout đúng bản duyệt",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk1",
+      "label": "PO sticker / shipping mark đúng PO, SKU",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk2",
+      "label": "Hardware bag / blister đủ, dán kín",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk3",
+      "label": "Desiccant bag (gói hút ẩm)",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk4",
+      "label": "Law label",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk5",
+      "label": "Vật liệu đóng gói: foam, nẹp góc, PE",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk6",
+      "label": "Số kiện khớp packing list",
+      "spec": "",
+      "kind": "visual"
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pk7",
+      "label": "Drop test / MTL packing test",
+      "spec": "",
+      "kind": "visual"
+     }
+    ],
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-13T08:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc3"
+     },
+     {
+      "at": "2026-11-14T20:04:44.259Z",
+      "by": "qc3",
+      "action": "submit"
+     }
+    ],
+    "followers": [],
+    "doc": {
+     "header": {
+      "date": "2026-11-17",
+      "factory": "Xưởng #96",
+      "customer": "Fabuwood",
+      "level": "G-II",
+      "aqlMa": "2.5",
+      "aqlMi": "4.0",
+      "inspector": "Văn Sử"
+     },
+     "rows": [
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB18",
+       "qo": 56,
+       "qi": 13,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Final"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB12",
+       "qo": 40,
+       "qi": 8,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Final"
+      },
+      {
+       "po": "PO 48153",
+       "desc": "Door",
+       "code": "DS GTR DB30",
+       "qo": 36,
+       "qi": 8,
+       "cr": 0,
+       "ma": 0,
+       "mi": 0,
+       "rj": 0,
+       "rm": "Final"
+      }
+     ],
+     "defects": [],
+     "conclusion": "",
+     "note": ""
+    }
+   },
+   {
+    "id": "INS-009",
+    "type": "PHL",
+    "poId": "DOOR-TRIAL-GALAXY",
+    "assignedTo": "qc1",
+    "createdBy": "lead1",
+    "dueDate": "2026-11-21T08:04:44.260Z",
+    "status": "pending",
+    "submittedAt": null,
+    "checklistItems": null,
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-17T03:04:44.260Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     }
+    ],
+    "followers": [
+     "mer1"
+    ]
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc4"
+     },
+     {
+      "at": "2026-11-16T06:04:44.262Z",
+      "by": "qc4",
+      "action": "submit"
+     }
+    ],
+    "followers": [
+     "mer1"
+    ],
+    "submittedAt": "2026-11-16T06:04:44.262Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "W2440 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimW",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W2440 mm",
+      "spec": "2440 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "W1220 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimD",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W1220 mm",
+      "spec": "1220 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "Đạt",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "square",
+      "sec": "I",
+      "label": "Squareness check 垂直度检查",
+      "spec": "Độ vuông góc theo bản vẽ / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "12.15 – 12.24 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "thick",
+      "sec": "I",
+      "label": "Thickness check 厚度检查",
+      "spec": "Theo PO (mẫu báo cáo: size 12.15 – 12.24 mm)",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "8.3 – 10%",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "moist",
+      "sec": "I",
+      "label": "Moisture check 湿度检查 — Check MC% for plywood",
+      "spec": "8% – 10%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "33.4% – 35.9%",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "gloss",
+      "sec": "I",
+      "label": "Gloss check 光泽检查",
+      "spec": "35 ± 5%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "755 kg/m³",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "density",
+      "sec": "I",
+      "label": "Density check 密度检查",
+      "spec": "Ghi số đo thực tế kg/m³",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "adh",
+      "sec": "I",
+      "label": "Adhesion test 附着力测试",
+      "spec": "Đạt 4B theo ASTM D3359",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ]
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "front",
+      "sec": "II",
+      "label": "Front 正面",
+      "spec": "Ảnh mặt trước — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceA"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "back",
+      "sec": "II",
+      "label": "Back 背面",
+      "spec": "Ảnh mặt sau — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceB"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "plies",
+      "sec": "II",
+      "label": "7 plies 7层",
+      "spec": "Ảnh mặt cắt — kết cấu lõi 7 lớp",
+      "kind": "photo"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pps",
+      "sec": "III",
+      "label": "Verify against the approved PPS sample",
+      "spec": "Observe from a distance of 800–1000 mm 观察距离为 800 – 1000 毫米",
+      "kind": "photo"
+     }
+    ],
+    "id": "INS-PLY-56191",
+    "type": "PLY",
+    "poId": "PO-56191",
+    "assignedTo": "qc4",
+    "dueDate": "2026-11-13T08:04:44.262Z",
+    "status": "submitted",
+    "doc": {
+     "header": {
+      "reportNo": "VHGLF 11092026",
+      "factoryFull": "CAMBODIAN WOODAXIS WOOD INDUSTRY CO., LTD.",
+      "product": "Plywood Panel - Veneer Birch D+\n胶合板-桦木饰面",
+      "itemNo": "Plywood 1/2\": 2 side UV clear",
+      "poNumber": "56191",
+      "dimension": "W2440 x D1220 x H12 mm",
+      "pkg": "Pallet height 栈板高度 ≤ 915mm",
+      "weight": "27 kg / 59.5 lbs",
+      "qty": 1050,
+      "sampling": 300,
+      "inspectors": "Mr Ngọc, Thùy Yên",
+      "size": "4x8 (2440×1220)",
+      "faceA": "D+",
+      "faceB": "D",
+      "uv": "Lăn UV 2 mặt (2 side)"
+     },
+     "reqNote": {},
+     "ppsPhotos": [],
+     "defects": [
+      {
+       "d": "Veneer peeling / delamination at both ends 木皮板两端出现起皮、脱胶现象",
+       "qty": 4,
+       "sev": "major",
+       "photos": []
+      },
+      {
+       "d": "Uneven repair and filling at wood knots 木材节疤处的修补和填补不平整",
+       "qty": 4,
+       "sev": "major",
+       "photos": []
+      },
+      {
+       "d": "Black spots on the panel surface 板材表面出现黑色斑点",
+       "qty": 4,
+       "sev": "minor",
+       "photos": []
+      }
+     ],
+     "rej": 0,
+     "deviations": "Dead knots exceeding the standard – surface B (Standard: 2 knots with a maximum diameter of 7 mm / Actual: 2 knots with a diameter of 9 mm) 死结数量超过标准\nUV coating on both sides (Requirement: 1 side) 双面UV涂层（要求：单面）",
+     "requirement": "Discuss the actual status of the order with the customer.\n与客户讨论订单的实际状态",
+     "conclusion": "cond"
+    }
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc3"
+     },
+     {
+      "at": "2026-09-22T10:00:00.000Z",
+      "by": "qc3",
+      "action": "submit"
+     },
+     {
+      "at": "2026-09-23T02:00:00.000Z",
+      "by": "lead1",
+      "action": "approve"
+     }
+    ],
+    "followers": [],
+    "submittedAt": "2026-09-22T10:00:00.000Z",
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "W2452 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimW",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W2440 mm",
+      "spec": "2440 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "W1232 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "dimD",
+      "sec": "I",
+      "label": "Dimension check 尺寸检查 — W1220 mm",
+      "spec": "1220 mm, dung sai theo PO / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "Đạt",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "square",
+      "sec": "I",
+      "label": "Squareness check 垂直度检查",
+      "spec": "Độ vuông góc theo bản vẽ / PPS",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "11.8 – 12 mm",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "thick",
+      "sec": "I",
+      "label": "Thickness check 厚度检查",
+      "spec": "Theo PO (mẫu báo cáo: size 12.15 – 12.24 mm)",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "9.2 – 9.3%",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "moist",
+      "sec": "I",
+      "label": "Moisture check 湿度检查 — Check MC% for plywood",
+      "spec": "8% – 10%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "30.3% – 39.9%",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "gloss",
+      "sec": "I",
+      "label": "Gloss check 光泽检查",
+      "spec": "35 ± 5%",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "760 kg/m³",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "density",
+      "sec": "I",
+      "label": "Density check 密度检查",
+      "spec": "Ghi số đo thực tế kg/m³",
+      "kind": "num"
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "adh",
+      "sec": "I",
+      "label": "Adhesion test 附着力测试",
+      "spec": "Đạt 4B theo ASTM D3359",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ]
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "front",
+      "sec": "II",
+      "label": "Front 正面",
+      "spec": "Ảnh mặt trước — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceA"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "back",
+      "sec": "II",
+      "label": "Back 背面",
+      "spec": "Ảnh mặt sau — đúng cấp mặt theo PO",
+      "kind": "photo",
+      "face": "faceB"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "plies",
+      "sec": "II",
+      "label": "7 plies 7层",
+      "spec": "Ảnh mặt cắt — kết cấu lõi 7 lớp",
+      "kind": "photo"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "pps",
+      "sec": "III",
+      "label": "Verify against the approved PPS sample",
+      "spec": "Observe from a distance of 800–1000 mm 观察距离为 800 – 1000 毫米",
+      "kind": "photo"
+     }
+    ],
+    "id": "INS-PLY-55672",
+    "type": "PLY",
+    "poId": "PO-55672",
+    "assignedTo": "qc3",
+    "dueDate": "2026-09-22T00:00:00.000Z",
+    "status": "approved",
+    "approvedAt": "2026-09-23T02:00:00.000Z",
+    "doc": {
+     "header": {
+      "reportNo": "VHGLF 22092026",
+      "factoryFull": "CAMBODIAN RONGPENG WOOD INDUSTRY CO., LTD.",
+      "product": "Plywood Panel - Veneer Birch D+\n胶合板-桦木饰面",
+      "itemNo": "Plywood 1/2\" UV clear",
+      "poNumber": "55672",
+      "dimension": "W2443 x D1223 x H12 mm",
+      "pkg": "Pallet height 栈板高度 ≤ 915mm",
+      "weight": "27 kg / 59.5 lbs",
+      "qty": 1050,
+      "sampling": 525,
+      "inspectors": "Văn Sử, Thùy Yên, Mr. Kent",
+      "size": "4x8 (2440×1220)",
+      "faceA": "D+",
+      "faceB": "D",
+      "uv": "Lăn UV 2 mặt (2 side)"
+     },
+     "reqNote": {},
+     "ppsPhotos": [],
+     "defects": [
+      {
+       "d": "Defects Dent 凹痕 — requested factory repair and recheck",
+       "qty": 4,
+       "sev": "major",
+       "photos": []
+      },
+      {
+       "d": "Defects putty 腻子 — requested factory repair and recheck",
+       "qty": 2,
+       "sev": "minor",
+       "photos": []
+      }
+     ],
+     "rej": 0,
+     "deviations": "Dead knots exceeding the standard – surface B (Standard: 2 knots, max Ø7 mm / Actual: 2 knots Ø9 mm)\nUV coating on both sides (Requirement: 1 side)",
+     "requirement": "Discuss the actual status of the order with the customer.",
+     "conclusion": "cond"
+    }
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc2"
+     },
+     {
+      "at": "2026-09-16T11:00:00.000Z",
+      "by": "qc2",
+      "action": "submit"
+     },
+     {
+      "at": "2026-09-17T03:00:00.000Z",
+      "by": "lead1",
+      "action": "approve"
+     }
+    ],
+    "followers": [],
+    "submittedAt": "2026-09-16T11:00:00.000Z",
+    "checklistItems": [
+     {
+      "id": "row0",
+      "label": "DS GD B15 · Cánh",
+      "spec": "SL SX 150 · SL kiểm 20",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row1",
+      "label": "DS GD B15 · Mặt hộc",
+      "spec": "SL SX 150 · SL kiểm 20",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row2",
+      "label": "DS GD B24 · Cánh",
+      "spec": "SL SX 560 · SL kiểm 80",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row3",
+      "label": "DS GD B24 · Mặt hộc",
+      "spec": "SL SX 280 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row4",
+      "label": "DS GD B30 · Cánh",
+      "spec": "SL SX 660 · SL kiểm 80",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row5",
+      "label": "DS GD B30 · Mặt hộc",
+      "spec": "SL SX 330 · SL kiểm 50",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row6",
+      "label": "DS GD BLB48/51 · Cánh",
+      "spec": "SL SX 40 · SL kiểm 8",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row7",
+      "label": "DS GD BLB48/51 · Mặt hộc",
+      "spec": "SL SX 40 · SL kiểm 8",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row8",
+      "label": "DS GD DB21-MK1 · Mặt hộc",
+      "spec": "SL SX 200 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row9",
+      "label": "DS GD DB21-MK2 · Mặt hộc",
+      "spec": "SL SX 100 · SL kiểm 20",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row10",
+      "label": "DS GD DB36-2 · Mặt hộc",
+      "spec": "SL SX 80 · SL kiểm 13",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row11",
+      "label": "DS GD TP30 · Cánh",
+      "spec": "SL SX 240 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row12",
+      "label": "GD WP-BASE · Cánh",
+      "spec": "SL SX 310 · SL kiểm 50",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row13",
+      "label": "DS GD W1542 · Cánh",
+      "spec": "SL SX 100 · SL kiểm N/A",
+      "kind": "visual",
+      "result": "na",
+      "note": "Chưa kiểm tra do chất hàng từ trước",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row14",
+      "label": "DS GD W1842 · Cánh",
+      "spec": "SL SX 120 · SL kiểm N/A",
+      "kind": "visual",
+      "result": "na",
+      "note": "Chưa kiểm tra do chất hàng từ trước",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row15",
+      "label": "DS GD W2142 · Cánh",
+      "spec": "SL SX 80 · SL kiểm 13",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row16",
+      "label": "DS GD W2418 · Cánh",
+      "spec": "SL SX 80 · SL kiểm N/A",
+      "kind": "visual",
+      "result": "na",
+      "note": "Chưa kiểm tra do chất hàng từ trước",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row17",
+      "label": "DS GD W2430 · Cánh",
+      "spec": "SL SX 320 · SL kiểm 50",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row18",
+      "label": "DS GD W2742 · Cánh",
+      "spec": "SL SX 220 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row19",
+      "label": "DS GD W3015 · Cánh",
+      "spec": "SL SX 160 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row20",
+      "label": "DS GD W3024 · Cánh",
+      "spec": "SL SX 160 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row21",
+      "label": "DS GD W3036 · Cánh",
+      "spec": "SL SX 580 · SL kiểm 80",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row22",
+      "label": "DS GD W3318 · Cánh",
+      "spec": "SL SX 200 · SL kiểm 32",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row23",
+      "label": "DS GD W3624 · Cánh",
+      "spec": "SL SX 320 · SL kiểm 50",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row24",
+      "label": "DS GD WBC3630 · Cánh",
+      "spec": "SL SX 40 · SL kiểm 8",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     },
+     {
+      "id": "row25",
+      "label": "DS GD WDC2442 · Cánh",
+      "spec": "SL SX 60 · SL kiểm 13",
+      "kind": "visual",
+      "result": "pass",
+      "note": "",
+      "failDesc": "",
+      "severity": "major",
+      "photos": []
+     }
+    ],
+    "id": "INS-WW-C2",
+    "type": "WW",
+    "poId": "PO-4200017234",
+    "pos": [
+     "PO-4200017234",
+     "PO-4200017236"
+    ],
+    "assignedTo": "qc2",
+    "dueDate": "2026-09-16T00:00:00.000Z",
+    "status": "approved",
+    "approvedAt": "2026-09-17T03:00:00.000Z",
+    "doc": {
+     "header": {
+      "date": "15-16/09/2026",
+      "factory": "Vỹ Thành",
+      "po": "4200017234 4200017236"
+     },
+     "items": [
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B15",
+       "part": "Cánh",
+       "slsx": 150,
+       "slkiem": 20,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B15",
+       "part": "Mặt hộc",
+       "slsx": 150,
+       "slkiem": 20,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B24",
+       "part": "Cánh",
+       "slsx": 560,
+       "slkiem": 80,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B24",
+       "part": "Mặt hộc",
+       "slsx": 280,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B30",
+       "part": "Cánh",
+       "slsx": 660,
+       "slkiem": 80,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD B30",
+       "part": "Mặt hộc",
+       "slsx": 330,
+       "slkiem": 50,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD BLB48/51",
+       "part": "Cánh",
+       "slsx": 40,
+       "slkiem": 8,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD BLB48/51",
+       "part": "Mặt hộc",
+       "slsx": 40,
+       "slkiem": 8,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD DB21-MK1",
+       "part": "Mặt hộc",
+       "slsx": 200,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD DB21-MK2",
+       "part": "Mặt hộc",
+       "slsx": 100,
+       "slkiem": 20,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD DB36-2",
+       "part": "Mặt hộc",
+       "slsx": 80,
+       "slkiem": 13,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "DS GD TP30",
+       "part": "Cánh",
+       "slsx": 240,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017234",
+       "code": "GD WP-BASE",
+       "part": "Cánh",
+       "slsx": 310,
+       "slkiem": 50,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W1542",
+       "part": "Cánh",
+       "slsx": 100,
+       "slkiem": "",
+       "crit": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "kl": "N/A",
+       "dg": "Chưa kiểm tra do chất hàng từ trước",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W1842",
+       "part": "Cánh",
+       "slsx": 120,
+       "slkiem": "",
+       "crit": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "kl": "N/A",
+       "dg": "Chưa kiểm tra do chất hàng từ trước",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W2142",
+       "part": "Cánh",
+       "slsx": 80,
+       "slkiem": 13,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W2418",
+       "part": "Cánh",
+       "slsx": 80,
+       "slkiem": "",
+       "crit": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ""
+       ],
+       "kl": "N/A",
+       "dg": "Chưa kiểm tra do chất hàng từ trước",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W2430",
+       "part": "Cánh",
+       "slsx": 320,
+       "slkiem": 50,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W2742",
+       "part": "Cánh",
+       "slsx": 220,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W3015",
+       "part": "Cánh",
+       "slsx": 160,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W3024",
+       "part": "Cánh",
+       "slsx": 160,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W3036",
+       "part": "Cánh",
+       "slsx": 580,
+       "slkiem": 80,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W3318",
+       "part": "Cánh",
+       "slsx": 200,
+       "slkiem": 32,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD W3624",
+       "part": "Cánh",
+       "slsx": 320,
+       "slkiem": 50,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD WBC3630",
+       "part": "Cánh",
+       "slsx": 40,
+       "slkiem": 8,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      },
+      {
+       "po": "PO-4200017236",
+       "code": "DS GD WDC2442",
+       "part": "Cánh",
+       "slsx": 60,
+       "slkiem": 13,
+       "crit": [
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        "P",
+        ""
+       ],
+       "kl": "Passed",
+       "dg": "",
+       "ph": {}
+      }
+     ],
+     "load": {},
+     "improve": [
+      {
+       "t": "Bo cạnh không đạt (bản vẽ yêu cầu R3)",
+       "photos": []
+      },
+      {
+       "t": "Định hình tấm trung tâm sai làm khe hở lắp ráp mặt kéo lớn và không đều",
+       "photos": []
+      },
+      {
+       "t": "Chà nhám chưa đạt — còn nguyên vết bóng UV (rủi ro bám dính)",
+       "photos": []
+      },
+      {
+       "t": "Chà nhám mất lớp lót — lộ nền",
+       "photos": []
+      },
+      {
+       "t": "Mặt hộc cao thấp đố — tấm trung tâm lớn từ 6.4–6.8 mm (bản vẽ 5.9 mm)",
+       "photos": []
+      },
+      {
+       "t": "Cạnh xước nhám",
+       "photos": []
+      },
+      {
+       "t": "Cấn móp",
+       "photos": []
+      },
+      {
+       "t": "Chà nhám không kỹ lộ vết trám trét",
+       "photos": []
+      }
+     ],
+     "note": "* Đánh dấu ✔ nếu ĐẠT và x nếu KHÔNG ĐẠT\n* Các điểm cần cải tiến đã thống nhất với VỸ THÀNH và sẽ khắc phục cho các đợt sau (từ Cont 2)\n* Ưu tiên chất xếp đồng bộ để dễ dàng kiểm đếm và giao nhận\n* Sản phẩm chuyển về VHGI thực hiện công đoạn lót AC và sơn bóng, tiếp tục theo dõi chất lượng đến lúc xuất hàng",
+     "conclusion": "cond"
+    }
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc2"
+     }
+    ],
+    "followers": [],
+    "submittedAt": null,
+    "checklistItems": null,
+    "id": "INS-WW-C2B",
+    "type": "WW",
+    "poId": "PO-4200017236",
+    "codes": [
+     "DS GD W1542",
+     "DS GD W1842",
+     "DS GD W2418"
+    ],
+    "assignedTo": "qc2",
+    "dueDate": "2026-11-17T08:04:44.262Z",
+    "status": "pending",
+    "note": "3 mã chưa kiểm tại Vỹ Thành do chất hàng từ trước — kiểm tại VHGI trước khi lót AC."
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     }
+    ],
+    "followers": [
+     "mer1"
+    ],
+    "submittedAt": null,
+    "checklistItems": [
+     {
+      "result": "pass",
+      "value": "8.6",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "ww0",
+      "sec": "ww",
+      "label": "Moisture / Độ ẩm",
+      "spec": "7-10%",
+      "kind": "num",
+      "when": "QC Staff",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "ww1",
+      "sec": "ww",
+      "label": "Dimensions (As per drawing) / Quy cách (Theo bản vẽ)",
+      "spec": "Theo bản vẽ",
+      "kind": "text",
+      "when": "QC Staff",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "ww2",
+      "sec": "ww",
+      "label": "Profile (As per drawing) / Hình dạng theo bản vẽ",
+      "spec": "Theo bản vẽ",
+      "kind": "text",
+      "when": "QC Staff",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "ww3",
+      "sec": "ww",
+      "label": "Sturdy Construction / Kết cấu chắc chắn",
+      "spec": "Chắc chắn",
+      "kind": "text",
+      "when": "QC Staff",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "ww4",
+      "sec": "ww",
+      "label": "Appearance: As per Quality Standards / Ngoại quan: Theo TCCL",
+      "spec": "Theo TCCL",
+      "kind": "text",
+      "when": "QC Staff",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "uv0",
+      "sec": "uv",
+      "label": "1. Adhesion test / Độ bám dính — Center Panel / Tấm trung tâm",
+      "spec": "4B-5B",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ],
+      "when": "Cuối chuyền UV",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "uv1",
+      "sec": "uv",
+      "label": "1. Adhesion test / Độ bám dính — Rail / Thanh đố",
+      "spec": "4B-5B",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ],
+      "when": "Cuối chuyền UV",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "2.6",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "uv2",
+      "sec": "uv",
+      "label": "2. Measure dry coating thickness / Độ dày sơn",
+      "spec": "2.2-3 mils",
+      "kind": "num",
+      "when": "Cuối chuyền UV",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "uv3",
+      "sec": "uv",
+      "label": "3. X-Rite color values (D65/10) / Giá trị X-Rite đèn D65/10",
+      "spec": "Compare: L*= a*= b*=",
+      "kind": "lab",
+      "when": "Cuối chuyền UV",
+      "date": "",
+      "by": "D.Ly",
+      "lab": {
+       "L": "78.6",
+       "a": "1.1",
+       "b": "6.9"
+      }
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "primer0",
+      "sec": "primer",
+      "label": "1. Adhesion test / Độ bám dính (sau 24h)",
+      "spec": "4B-5B",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ],
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "4.1",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "primer1",
+      "sec": "primer",
+      "label": "2. Dry coating thickness / Độ dày sơn (sau 1.5h)",
+      "spec": "3.5-4.5 mil",
+      "kind": "num",
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "3.9",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "primer2",
+      "sec": "primer",
+      "label": "2. Dry coating thickness / Độ dày sơn (sau 24h)",
+      "spec": "3.5-4.5 mil",
+      "kind": "num",
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "primer3",
+      "sec": "primer",
+      "label": "3. X-Rite color values (D65/10) (sau sấy 1.5h)",
+      "spec": "Compare: L*= a*= b*=",
+      "kind": "lab",
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly",
+      "lab": {
+       "L": "78.6",
+       "a": "1.1",
+       "b": "6.9"
+      }
+     },
+     {
+      "result": "pass",
+      "value": "5B",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "top0",
+      "sec": "top",
+      "label": "1. Adhesion test / Độ bám dính (sau 24h)",
+      "spec": "4B-5B",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ],
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "6.2",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "top1",
+      "sec": "top",
+      "label": "2. Dry coating thickness / Độ dày sơn (sau 1.5h)",
+      "spec": "4.5-7 mil",
+      "kind": "num",
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": "pass",
+      "value": "5.8",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "top2",
+      "sec": "top",
+      "label": "2. Dry coating thickness / Độ dày sơn (sau 24h)",
+      "spec": "4.5-7 mil",
+      "kind": "num",
+      "when": "Sau 1.5h / 24h",
+      "date": "",
+      "by": "D.Ly"
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg0",
+      "sec": "fg",
+      "label": "Moisture / Độ ẩm",
+      "spec": "7-10%",
+      "kind": "num",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg1",
+      "sec": "fg",
+      "label": "Dimensions (As per drawing) / Quy cách (Theo bản vẽ)",
+      "spec": "Theo bản vẽ",
+      "kind": "text",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg2",
+      "sec": "fg",
+      "label": "Profile (As per drawing) / Hình dạng theo bản vẽ",
+      "spec": "Theo bản vẽ",
+      "kind": "text",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg3",
+      "sec": "fg",
+      "label": "Sturdy Construction / Kết cấu chắc chắn",
+      "spec": "Chắc chắn",
+      "kind": "text",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg4",
+      "sec": "fg",
+      "label": "Sheen / Độ bóng",
+      "spec": "Theo master",
+      "kind": "num",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg5",
+      "sec": "fg",
+      "label": "Adhesion / Bám dính",
+      "spec": "4B-5B",
+      "kind": "sel",
+      "vals": [
+       "5B",
+       "4B",
+       "3B",
+       "2B",
+       "1B",
+       "0B"
+      ],
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg6",
+      "sec": "fg",
+      "label": "Coating thickness / Độ dày sơn",
+      "spec": "4.5-7 mils",
+      "kind": "num",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg7",
+      "sec": "fg",
+      "label": "Color Shift: As per Master / Độ trượt màu: Theo master",
+      "spec": "Theo master",
+      "kind": "text",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     },
+     {
+      "result": null,
+      "value": "",
+      "note": "",
+      "failDesc": "",
+      "severity": null,
+      "photos": [],
+      "id": "fg8",
+      "sec": "fg",
+      "label": "Appearance: As per Quality Standards / Ngoại quan: Theo TCCL",
+      "spec": "Theo TCCL",
+      "kind": "text",
+      "when": "QA-QC · Customer",
+      "date": "",
+      "by": ""
+     }
+    ],
+    "id": "INS-PIG-DOVE",
+    "type": "PIG",
+    "poId": "PO-4200017234",
+    "assignedTo": "qc1",
+    "dueDate": "2026-11-17T08:04:44.262Z",
+    "status": "draft",
+    "doc": {
+     "header": {
+      "start": "13/10/2026",
+      "completion": "",
+      "doorStyle": "GALAXY",
+      "customer": "FABUWOOD",
+      "color": "DOVE",
+      "preparedBy": "D.Ly",
+      "vendor": "Uylan (door trial)",
+      "code": "DS GD",
+      "standard": "FBW DOVE",
+      "masterNo": "01",
+      "processSheet": "VVT-PS-DOVE-01",
+      "substrate": "Birch · MDF panel",
+      "created": "20/10/2026"
+     },
+     "steps": [
+      {
+       "ok": true,
+       "date": "13/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "14/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "20/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "22/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "24/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "28/10/2026"
+      },
+      {
+       "ok": true,
+       "date": "28/10 → 04/11"
+      },
+      {
+       "ok": false,
+       "date": ""
+      },
+      {
+       "ok": false,
+       "date": ""
+      },
+      {
+       "ok": false,
+       "date": ""
+      }
+     ],
+     "ref": {
+      "D65_10": {
+       "L": 78.42,
+       "a": 1.12,
+       "b": 6.85
+      },
+      "F02_10": {
+       "L": 78.91,
+       "a": 0.38,
+       "b": 7.62
+      },
+      "A10": {
+       "L": 79.64,
+       "a": 2.31,
+       "b": 8.44
+      }
+     },
+     "xr": {
+      "0": {
+       "date": "28/10/2026",
+       "sheen": "29",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.37",
+        "a": "1.14",
+        "b": "6.89"
+       },
+       "F02_10": {
+        "L": "78.85",
+        "a": "0.40",
+        "b": "7.66"
+       },
+       "A10": {
+        "L": "79.58",
+        "a": "2.33",
+        "b": "8.48"
+       }
+      },
+      "1": {
+       "date": "28/10/2026",
+       "sheen": "30",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.30",
+        "a": "1.15",
+        "b": "6.92"
+       },
+       "F02_10": {
+        "L": "78.78",
+        "a": "0.41",
+        "b": "7.69"
+       },
+       "A10": {
+        "L": "79.50",
+        "a": "2.34",
+        "b": "8.52"
+       }
+      },
+      "2": {
+       "date": "",
+       "sheen": "31",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.24",
+        "a": "1.17",
+        "b": "6.95"
+       },
+       "F02_10": {
+        "L": "78.71",
+        "a": "0.43",
+        "b": "7.73"
+       },
+       "A10": {
+        "L": "79.42",
+        "a": "2.36",
+        "b": "8.55"
+       }
+      },
+      "3": {
+       "date": "",
+       "sheen": "29",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.20",
+        "a": "1.18",
+        "b": "6.98"
+       },
+       "F02_10": {
+        "L": "78.67",
+        "a": "0.44",
+        "b": "7.76"
+       },
+       "A10": {
+        "L": "79.38",
+        "a": "2.37",
+        "b": "8.58"
+       }
+      },
+      "4": {
+       "date": "",
+       "sheen": "30",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.16",
+        "a": "1.19",
+        "b": "7.00"
+       },
+       "F02_10": {
+        "L": "78.62",
+        "a": "0.45",
+        "b": "7.78"
+       },
+       "A10": {
+        "L": "79.33",
+        "a": "2.38",
+        "b": "8.60"
+       }
+      },
+      "5": {
+       "date": "",
+       "sheen": "31",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.13",
+        "a": "1.20",
+        "b": "7.03"
+       },
+       "F02_10": {
+        "L": "78.59",
+        "a": "0.46",
+        "b": "7.81"
+       },
+       "A10": {
+        "L": "79.29",
+        "a": "2.39",
+        "b": "8.64"
+       }
+      },
+      "6": {
+       "date": "",
+       "sheen": "29",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.11",
+        "a": "1.20",
+        "b": "7.05"
+       },
+       "F02_10": {
+        "L": "78.57",
+        "a": "0.46",
+        "b": "7.83"
+       },
+       "A10": {
+        "L": "79.27",
+        "a": "2.39",
+        "b": "8.66"
+       }
+      },
+      "7": {
+       "date": "",
+       "sheen": "30",
+       "xrite": "Ci64 #VHG-02",
+       "D65_10": {
+        "L": "78.09",
+        "a": "1.21",
+        "b": "7.06"
+       },
+       "F02_10": {
+        "L": "78.55",
+        "a": "0.47",
+        "b": "7.84"
+       },
+       "A10": {
+        "L": "79.24",
+        "a": "2.40",
+        "b": "8.67"
+       }
+      }
+     },
+     "kcma": [
+      {
+       "r": "P",
+       "note": "VVT lab report #K-2610-118"
+      },
+      {
+       "r": "P",
+       "note": "VVT lab report #K-2610-118"
+      },
+      {
+       "r": "P",
+       "note": "VVT lab report #K-2610-118"
+      },
+      {
+       "r": "",
+       "note": ""
+      },
+      {
+       "r": "",
+       "note": ""
+      },
+      {
+       "r": "",
+       "note": ""
+      },
+      {
+       "r": "",
+       "note": ""
+      },
+      {
+       "r": "",
+       "note": ""
+      },
+      {
+       "r": "",
+       "note": ""
+      }
+     ],
+     "approval": {
+      "qty": 7,
+      "signed": false
+     },
+     "conclusion": "",
+     "note": ""
+    }
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     }
+    ],
+    "followers": [],
+    "submittedAt": null,
+    "checklistItems": null,
+    "id": "INS-DIR-96-TODAY",
+    "type": "DIR",
+    "poId": "PO-48150",
+    "pos": [
+     "PO-48150",
+     "PO-48151",
+     "PO-48153"
+    ],
+    "assignedTo": "qc1",
+    "dueDate": "2026-11-17T08:04:44.263Z",
+    "status": "pending"
+   },
+   {
+    "createdBy": "lead1",
+    "photos": [],
+    "history": [
+     {
+      "at": "2026-11-12T08:04:44.263Z",
+      "by": "lead1",
+      "action": "assign",
+      "to": "qc1"
+     }
+    ],
+    "followers": [],
+    "submittedAt": null,
+    "checklistItems": null,
+    "id": "INS-FIN-48151",
+    "type": "FIN",
+    "poId": "PO-48151",
+    "pos": [
+     "PO-48150",
+     "PO-48151",
+     "PO-48153"
+    ],
+    "assignedTo": "qc1",
+    "dueDate": "2026-11-20T08:04:44.263Z",
+    "status": "pending"
+   }
+  ],
+  "ncrs": [
+   {
+    "id": "NCR-0311-01",
+    "inspId": "INS-001",
+    "poId": "PO-48150",
+    "checkpointLabel": "Finishing stage",
+    "severity": "major",
+    "desc": "Hairline và Pinholes sau topcoat trên 13/60 pcs AF TIMBER — cần rework toàn lô",
+    "status": "open",
+    "createdAt": "2026-11-15T08:04:44.259Z",
+    "createdBy": "qc1",
+    "closedAt": null,
+    "photos": [],
+    "followers": []
+   },
+   {
+    "id": "NCR-0205-01",
+    "inspId": "INS-004",
+    "poId": "PO-48201",
+    "checkpointLabel": "Face grade (D+/D/E)",
+    "severity": "minor",
+    "desc": "Grade marking không rõ trên 5% tấm PLY",
+    "status": "closed",
+    "createdAt": "2026-11-07T08:04:44.259Z",
+    "createdBy": "qc3",
+    "closedAt": "2026-11-14T08:04:44.259Z",
+    "disposition": "use-as-is",
+    "capaId": "CAPA-001",
+    "photos": [],
+    "followers": []
+   },
+   {
+    "photos": [],
+    "followers": [],
+    "closedAt": null,
+    "id": "NCR-2609-03",
+    "inspId": "INS-WW-C2",
+    "poId": "PO-4200017234",
+    "checkpointLabel": "Bo cạnh R3 / chà nhám / cao thấp đố",
+    "severity": "major",
+    "desc": "Hàng trắng Vỹ Thành Cont 2: bo cạnh R3, chà nhám, cao thấp đố — bo lại cạnh R3 theo bản vẽ, chà nhám lại cánh còn vết bóng UV, sửa tấm trung tâm về 5.9 mm. Áp dụng từ Cont 3.",
+    "status": "in-progress",
+    "createdAt": "2026-09-17T03:00:00.000Z",
+    "createdBy": "lead1",
+    "disposition": "rework",
+    "capaId": "CAPA-002"
+   },
+   {
+    "photos": [],
+    "followers": [
+     "mer1"
+    ],
+    "closedAt": null,
+    "id": "NCR-2611-02",
+    "inspId": "INS-PLY-56191",
+    "poId": "PO-56191",
+    "checkpointLabel": "IV. Defects — bong veneer, trám mắt gỗ",
+    "severity": "major",
+    "desc": "Plywood Woodaxis: bong veneer 2 đầu tấm (4 pcs), trám mắt gỗ không phẳng (4 pcs), đốm đen bề mặt (4 pcs). Thay tấm bong veneer, trám lại mắt gỗ phẳng, gửi ảnh từng tấm sau sửa.",
+    "status": "in-progress",
+    "createdAt": "2026-11-15T06:04:44.263Z",
+    "createdBy": "lead1",
+    "disposition": "repair",
+    "capaId": "CAPA-003"
+   },
+   {
+    "photos": [],
+    "followers": [],
+    "closedAt": "2026-09-24T08:00:00.000Z",
+    "id": "NCR-2609-01",
+    "inspId": "INS-PLY-55672",
+    "poId": "PO-55672",
+    "checkpointLabel": "IV. Defects — dent / putty",
+    "severity": "minor",
+    "desc": "Plywood Rongpeng: dent 4 pcs, putty 2 pcs — sửa và gửi ảnh.",
+    "status": "closed",
+    "createdAt": "2026-09-22T11:00:00.000Z",
+    "createdBy": "lead1",
+    "disposition": "repair"
+   }
+  ],
+  "capas": [
+   {
+    "id": "CAPA-001",
+    "ncrId": "NCR-0205-01",
+    "poId": "PO-48201",
+    "why1": "Nhân viên nhà máy không đánh dấu cấp veneer rõ ràng",
+    "why2": "Không có quy trình kiểm tra đầu ra tại nhà máy",
+    "why3": "Tiêu chuẩn đánh dấu chưa được ban hành bằng văn bản",
+    "why4": "Chưa có checklist nhận hàng riêng cho PLY",
+    "why5": "",
+    "corrective": "Yêu cầu nhà máy đánh dấu cấp veneer bằng bút dạ trên mỗi tấm",
+    "preventive": "Bổ sung tiêu chí \"Grade marking\" vào checklist PLY incoming",
+    "responsible": "qc3",
+    "dueDate": "2026-11-24",
+    "status": "closed",
+    "closedAt": "2026-11-16T08:04:44.259Z",
+    "createdAt": "2026-11-07T08:04:44.259Z"
+   },
+   {
+    "id": "CAPA-002",
+    "ncrId": "NCR-2609-03",
+    "poId": "PO-4200017234",
+    "why1": "Dao bo cạnh R3 mòn nên bán kính không đều",
+    "why2": "Không có lịch thay dao theo sản lượng",
+    "why3": "Tổ trưởng chưa kiểm mẫu đầu ca",
+    "why4": "",
+    "why5": "",
+    "corrective": "Bo lại R3 và chà nhám lại 120 cánh Cont 3",
+    "preventive": "Lịch thay dao bo cạnh mỗi 2.000 m + checklist mẫu đầu ca",
+    "responsible": "qc2",
+    "dueDate": "2026-11-23",
+    "status": "open",
+    "createdAt": "2026-09-17T03:00:00.000Z"
+   },
+   {
+    "id": "CAPA-003",
+    "ncrId": "NCR-2611-02",
+    "poId": "PO-56191",
+    "why1": "Keo dán veneer lô 10/2026 độ nhớt thấp",
+    "why2": "NCC đổi nhà cung cấp keo không báo",
+    "why3": "",
+    "why4": "",
+    "why5": "",
+    "corrective": "Thay 4 tấm bong veneer, trám lại 4 tấm mắt gỗ, chà phủ 4 tấm đốm đen",
+    "preventive": "Thông báo VHG khi đổi NCC keo; test bám dính mỗi lô keo mới",
+    "responsible": "qc4",
+    "dueDate": "2026-11-27",
+    "status": "open",
+    "createdAt": "2026-11-15T06:04:44.263Z"
+   }
+  ],
+  "loads": [],
+  "notifications": [
+   {
+    "id": "N-seed-0",
+    "to": "lead1",
+    "text": "D.Ly đã nộp phiếu INS-001 (PO-48150)",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-001"
+    },
+    "at": "2026-11-17T06:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-seed-1",
+    "to": "lead1",
+    "text": "Bùi Thái Văn đã nộp phiếu INS-002 (PO-48153)",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-002"
+    },
+    "at": "2026-11-16T12:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-seed-2",
+    "to": "lead1",
+    "text": "D.Ly tạo NCR-0311-01 (PO-48150): Assembly OK",
+    "ref": {
+     "kind": "ncr",
+     "id": "NCR-0311-01"
+    },
+    "at": "2026-11-15T08:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-seed-3",
+    "to": "qc1",
+    "text": "Mr. Tín giao INS-009 (DOOR-TRIAL-GALAXY) cho bạn",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-009"
+    },
+    "at": "2026-11-17T03:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-seed-4",
+    "to": "qc1",
+    "text": "Mr. Tín giao INS-006 (PO-48150) cho bạn",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-006"
+    },
+    "at": "2026-11-16T02:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-seed-5",
+    "to": "mer1",
+    "text": "Bạn được thêm theo dõi INS-001 (PO-48150)",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-001"
+    },
+    "at": "2026-11-17T05:04:44.260Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-v3-1",
+    "to": "lead1",
+    "text": "Thùy Yên đã nộp phiếu INS-PLY-56191 (PO-56191) — BM-VHGLF-02",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-PLY-56191"
+    },
+    "at": "2026-11-16T06:04:44.263Z",
+    "read": false,
+    "by": "system"
+   },
+   {
+    "id": "N-v3-2",
+    "to": "qc1",
+    "text": "Mr. Tín giao INS-DIR-96-TODAY (Daily Inline #96) cho bạn",
+    "ref": {
+     "kind": "insp",
+     "id": "INS-DIR-96-TODAY"
+    },
+    "at": "2026-11-17T05:04:44.263Z",
+    "read": false,
+    "by": "system"
+   }
+  ],
+  "shipExceptions": {},
+  "_v2": true,
+  "_v3": true
+ },
+ "POS": [
+  {
+   "id": "PO-56191",
+   "product": "Plywood 1/2\" · 2 side UV clear · Birch D+",
+   "factory": "WOODAXIS Cambodia",
+   "buyer": "VHG Living Furniture",
+   "etd": "2026-11-15",
+   "qty": 1650,
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-BIRCH-D+ 2440x1220x12",
+     "name": "Plywood Panel – Veneer Birch D+ · W2440×D1220×H12 · 2 side UV clear",
+     "qty": 1050,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-BIRCH-D+ 2440x1220x9",
+     "name": "Plywood Panel – Veneer Birch D+ · W2440×D1220×H9 · raw",
+     "qty": 600,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-58275",
+   "product": "Plywood 18mm D+ UV 1 mặt",
+   "factory": "WOODAXIS International",
+   "buyer": "Fabuwood",
+   "etd": "2026-12-20",
+   "qty": 1071,
+   "lines": [
+    {
+     "no": 1,
+     "code": "IN PLY 1/2-1 SIDE",
+     "name": "Plywood 1/2\" Birch veneer, 1 side UV clear; mặt D+, lưng E",
+     "qty": 150,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "IN PLY 1/2-2 SIDE",
+     "name": "Plywood 1/2\" Birch veneer, 2 sides UV clear; mặt D+, lưng D",
+     "qty": 900,
+     "unit": "sheet"
+    },
+    {
+     "no": 3,
+     "code": "PALLET 36",
+     "name": "Pallet 96×36×4.5 inch",
+     "qty": 7,
+     "unit": "pallet"
+    },
+    {
+     "no": 4,
+     "code": "PALLET 48",
+     "name": "Pallet 96×48×4.5 inch",
+     "qty": 14,
+     "unit": "pallet"
+    }
+   ]
+  },
+  {
+   "id": "PO-4200017234",
+   "product": "Galaxy (DS GD) · Cánh + Mặt hộc · màu Dove",
+   "factory": "Vỹ Thành",
+   "buyer": "Fabuwood",
+   "etd": "2026-12-12",
+   "qty": 3140,
+   "lines": [
+    {
+     "no": 1,
+     "code": "DS GD B15",
+     "name": "Cánh · DS GD B15",
+     "qty": 150,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "DS GD B15",
+     "name": "Mặt hộc · DS GD B15",
+     "qty": 150,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "DS GD B24",
+     "name": "Cánh · DS GD B24",
+     "qty": 560,
+     "unit": "pcs"
+    },
+    {
+     "no": 4,
+     "code": "DS GD B24",
+     "name": "Mặt hộc · DS GD B24",
+     "qty": 280,
+     "unit": "pcs"
+    },
+    {
+     "no": 5,
+     "code": "DS GD B30",
+     "name": "Cánh · DS GD B30",
+     "qty": 660,
+     "unit": "pcs"
+    },
+    {
+     "no": 6,
+     "code": "DS GD B30",
+     "name": "Mặt hộc · DS GD B30",
+     "qty": 330,
+     "unit": "pcs"
+    },
+    {
+     "no": 7,
+     "code": "DS GD BLB48/51",
+     "name": "Cánh · DS GD BLB48/51",
+     "qty": 40,
+     "unit": "pcs"
+    },
+    {
+     "no": 8,
+     "code": "DS GD BLB48/51",
+     "name": "Mặt hộc · DS GD BLB48/51",
+     "qty": 40,
+     "unit": "pcs"
+    },
+    {
+     "no": 9,
+     "code": "DS GD DB21-MK1",
+     "name": "Mặt hộc · DS GD DB21-MK1",
+     "qty": 200,
+     "unit": "pcs"
+    },
+    {
+     "no": 10,
+     "code": "DS GD DB21-MK2",
+     "name": "Mặt hộc · DS GD DB21-MK2",
+     "qty": 100,
+     "unit": "pcs"
+    },
+    {
+     "no": 11,
+     "code": "DS GD DB36-2",
+     "name": "Mặt hộc · DS GD DB36-2",
+     "qty": 80,
+     "unit": "pcs"
+    },
+    {
+     "no": 12,
+     "code": "DS GD TP30",
+     "name": "Cánh · DS GD TP30",
+     "qty": 240,
+     "unit": "pcs"
+    },
+    {
+     "no": 13,
+     "code": "GD WP-BASE",
+     "name": "Cánh · GD WP-BASE",
+     "qty": 310,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-4200017236",
+   "product": "Galaxy (DS GD) · Cánh W-series · màu Dove",
+   "factory": "Vỹ Thành",
+   "buyer": "Fabuwood",
+   "etd": "2026-12-18",
+   "qty": 2440,
+   "lines": [
+    {
+     "no": 1,
+     "code": "DS GD W1542",
+     "name": "Cánh · DS GD W1542",
+     "qty": 100,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "DS GD W1842",
+     "name": "Cánh · DS GD W1842",
+     "qty": 120,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "DS GD W2142",
+     "name": "Cánh · DS GD W2142",
+     "qty": 80,
+     "unit": "pcs"
+    },
+    {
+     "no": 4,
+     "code": "DS GD W2418",
+     "name": "Cánh · DS GD W2418",
+     "qty": 80,
+     "unit": "pcs"
+    },
+    {
+     "no": 5,
+     "code": "DS GD W2430",
+     "name": "Cánh · DS GD W2430",
+     "qty": 320,
+     "unit": "pcs"
+    },
+    {
+     "no": 6,
+     "code": "DS GD W2742",
+     "name": "Cánh · DS GD W2742",
+     "qty": 220,
+     "unit": "pcs"
+    },
+    {
+     "no": 7,
+     "code": "DS GD W3015",
+     "name": "Cánh · DS GD W3015",
+     "qty": 160,
+     "unit": "pcs"
+    },
+    {
+     "no": 8,
+     "code": "DS GD W3024",
+     "name": "Cánh · DS GD W3024",
+     "qty": 160,
+     "unit": "pcs"
+    },
+    {
+     "no": 9,
+     "code": "DS GD W3036",
+     "name": "Cánh · DS GD W3036",
+     "qty": 580,
+     "unit": "pcs"
+    },
+    {
+     "no": 10,
+     "code": "DS GD W3318",
+     "name": "Cánh · DS GD W3318",
+     "qty": 200,
+     "unit": "pcs"
+    },
+    {
+     "no": 11,
+     "code": "DS GD W3624",
+     "name": "Cánh · DS GD W3624",
+     "qty": 320,
+     "unit": "pcs"
+    },
+    {
+     "no": 12,
+     "code": "DS GD WBC3630",
+     "name": "Cánh · DS GD WBC3630",
+     "qty": 40,
+     "unit": "pcs"
+    },
+    {
+     "no": 13,
+     "code": "DS GD WDC2442",
+     "name": "Cánh · DS GD WDC2442",
+     "qty": 60,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "DOOR-TRIAL-GALAXY",
+   "product": "Door Trial – Galaxy Color",
+   "factory": "Uylan",
+   "buyer": "Fabuwood",
+   "etd": "2026-12-05",
+   "qty": 30,
+   "lines": [
+    {
+     "no": 1,
+     "code": "GALAXY-DOOR-TRIAL",
+     "name": "Mẫu cửa GALAXY – Pigment / UV / Primer / Topcoat",
+     "qty": 30,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-48150",
+   "product": "AF Timber (Frame) · màu Timber",
+   "factory": "Xưởng #96",
+   "buyer": "Fabuwood",
+   "etd": "2026-11-20",
+   "qty": 570,
+   "lines": [
+    {
+     "no": 1,
+     "code": "AF TIMBER DB24",
+     "name": "Frame · AF TIMBER DB24",
+     "qty": 140,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "AF TIMBER DB18",
+     "name": "Frame · AF TIMBER DB18",
+     "qty": 120,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "AF TIMBER B33",
+     "name": "Frame · AF TIMBER B33",
+     "qty": 100,
+     "unit": "pcs"
+    },
+    {
+     "no": 4,
+     "code": "AF TIMBER B15",
+     "name": "Frame · AF TIMBER B15",
+     "qty": 100,
+     "unit": "pcs"
+    },
+    {
+     "no": 5,
+     "code": "AF TIMBER B09FD",
+     "name": "Frame · AF TIMBER B09FD",
+     "qty": 110,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-48151",
+   "product": "DS GTI (Door) · màu Timber",
+   "factory": "Xưởng #96",
+   "buyer": "Fabuwood",
+   "etd": "2026-11-20",
+   "qty": 82,
+   "lines": [
+    {
+     "no": 1,
+     "code": "DS GTI VSD30",
+     "name": "Door · DS GTI VSD30",
+     "qty": 28,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "DS GTI VSD18",
+     "name": "Door · DS GTI VSD18",
+     "qty": 24,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "DS GTI VSD36",
+     "name": "Door · DS GTI VSD36",
+     "qty": 30,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-48153",
+   "product": "DS GTR (Door) · màu Timber",
+   "factory": "Xưởng #96",
+   "buyer": "Fabuwood",
+   "etd": "2026-11-20",
+   "qty": 132,
+   "lines": [
+    {
+     "no": 1,
+     "code": "DS GTR DB18",
+     "name": "Door · DS GTR DB18",
+     "qty": 56,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "DS GTR DB12",
+     "name": "Door · DS GTR DB12",
+     "qty": 40,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "DS GTR DB30",
+     "name": "Door · DS GTR DB30",
+     "qty": 36,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-48180",
+   "product": "Cabinet Set WW",
+   "factory": "Maxhome",
+   "buyer": "Wayfair",
+   "etd": "2026-12-05",
+   "qty": 120,
+   "lines": [
+    {
+     "no": 1,
+     "code": "CAB-WW-B30",
+     "name": "Cabinet set WW B30",
+     "qty": 70,
+     "unit": "set"
+    },
+    {
+     "no": 2,
+     "code": "CAB-WW-W3036",
+     "name": "Cabinet set WW W3036",
+     "qty": 50,
+     "unit": "set"
+    }
+   ]
+  },
+  {
+   "id": "PO-48201",
+   "product": "PLY 4x8 D+",
+   "factory": "Viet Ply",
+   "buyer": "Internal",
+   "etd": "2026-12-10",
+   "qty": 1000,
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-4X8-D+-12",
+     "name": "Plywood 4x8 D+/D 12 mm",
+     "qty": 600,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-4X8-D+-18",
+     "name": "Plywood 4x8 D+/E 18 mm",
+     "qty": 400,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-55672",
+   "buyer": "VHG Living Furniture",
+   "qty": 1500,
+   "product": "Plywood 1/2\" · UV clear · Birch D+",
+   "factory": "Rongpeng",
+   "etd": "2026-09-30",
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-BIRCH-D+ 2443x1223x12",
+     "name": "Plywood Panel – Veneer Birch D+ · W2443×D1223×H12",
+     "qty": 1050,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-BIRCH-B 2443x1223x9",
+     "name": "Plywood Panel – Veneer Birch B · W2443×D1223×H9",
+     "qty": 450,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-56180",
+   "buyer": "VHG Living Furniture",
+   "qty": 900,
+   "product": "Plywood 1/2\" · raw · Birch D+",
+   "factory": "WOODAXIS Cambodia",
+   "etd": "2026-10-15",
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-BIRCH-D+ 2440x1220x12 R",
+     "name": "Plywood Panel – Veneer Birch D+ · W2440×D1220×H12 · raw",
+     "qty": 600,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-BIRCH-B 2440x1220x6",
+     "name": "Plywood Panel – Veneer Birch B · W2440×D1220×H6 · raw",
+     "qty": 300,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-56205",
+   "buyer": "VHG Living Furniture",
+   "qty": 1200,
+   "product": "Plywood 1/2\" · raw · Birch D+",
+   "factory": "Rongpeng",
+   "etd": "2026-11-18",
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-BIRCH-D+ 2443x1223x12 R",
+     "name": "Plywood Panel – Veneer Birch D+ · W2443×D1223×H12 · raw",
+     "qty": 800,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-BIRCH-B 2443x1223x6",
+     "name": "Plywood Panel – Veneer Birch B · W2443×D1223×H6 · raw",
+     "qty": 400,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-56240",
+   "buyer": "VHG Living Furniture",
+   "qty": 1200,
+   "product": "Plywood · UV + raw · Birch D+",
+   "factory": "WOODAXIS Cambodia",
+   "etd": "2026-12-08",
+   "lines": [
+    {
+     "no": 1,
+     "code": "PLY-BIRCH-D+ 2440x1220x18 UV",
+     "name": "Plywood Panel – Veneer Birch D+ · W2440×D1220×H18 · 2 side UV clear",
+     "qty": 500,
+     "unit": "sheet"
+    },
+    {
+     "no": 2,
+     "code": "PLY-BIRCH-B 2440x1220x9",
+     "name": "Plywood Panel – Veneer Birch B · W2440×D1220×H9 · raw",
+     "qty": 700,
+     "unit": "sheet"
+    }
+   ]
+  },
+  {
+   "id": "PO-48160",
+   "buyer": "Fabuwood",
+   "qty": 318,
+   "product": "AF Timber · Frame + Door",
+   "factory": "Xưởng #96",
+   "etd": "2026-12-23",
+   "lines": [
+    {
+     "no": 1,
+     "code": "AF TIMBER W30",
+     "name": "Frame · AF TIMBER W30",
+     "qty": 120,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "AF TIMBER W36",
+     "name": "Frame · AF TIMBER W36",
+     "qty": 90,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "DS GTI VSD42",
+     "name": "Door · DS GTI VSD42",
+     "qty": 60,
+     "unit": "pcs"
+    },
+    {
+     "no": 4,
+     "code": "DS GTR DB24",
+     "name": "Door · DS GTR DB24",
+     "qty": 48,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-48162",
+   "buyer": "Fabuwood",
+   "qty": 476,
+   "product": "AF Timber · Frame + Door",
+   "factory": "Xưởng #96",
+   "etd": "2026-12-13",
+   "lines": [
+    {
+     "no": 1,
+     "code": "AF TIMBER B21",
+     "name": "Frame · AF TIMBER B21",
+     "qty": 150,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "AF TIMBER B36",
+     "name": "Frame · AF TIMBER B36",
+     "qty": 110,
+     "unit": "pcs"
+    },
+    {
+     "no": 3,
+     "code": "AF TIMBER W24",
+     "name": "Frame · AF TIMBER W24",
+     "qty": 80,
+     "unit": "pcs"
+    },
+    {
+     "no": 4,
+     "code": "DS GTI VSD24",
+     "name": "Door · DS GTI VSD24",
+     "qty": 72,
+     "unit": "pcs"
+    },
+    {
+     "no": 5,
+     "code": "DS GTR DB36",
+     "name": "Door · DS GTR DB36",
+     "qty": 64,
+     "unit": "pcs"
+    }
+   ]
+  },
+  {
+   "id": "PO-4200017250",
+   "buyer": "Fabuwood",
+   "qty": 150,
+   "product": "Galaxy (DS GD) · Cabinet set · màu Dove",
+   "factory": "VHGI",
+   "etd": "2026-12-04",
+   "lines": [
+    {
+     "no": 1,
+     "code": "DS GD B15",
+     "name": "Cabinet set B15 — base 15\"",
+     "qty": 40,
+     "unit": "bộ"
+    },
+    {
+     "no": 2,
+     "code": "DS GD B24",
+     "name": "Cabinet set B24 — base 24\"",
+     "qty": 30,
+     "unit": "bộ"
+    },
+    {
+     "no": 3,
+     "code": "DS GD W3024",
+     "name": "Cabinet set W3024 — wall 30×24",
+     "qty": 36,
+     "unit": "bộ"
+    },
+    {
+     "no": 4,
+     "code": "DS GD W3036",
+     "name": "Cabinet set W3036 — wall 30×36",
+     "qty": 24,
+     "unit": "bộ"
+    },
+    {
+     "no": 5,
+     "code": "DS GD SB36",
+     "name": "Cabinet set SB36 — sink base 36\"",
+     "qty": 20,
+     "unit": "bộ"
+    }
+   ]
+  },
+  {
+   "id": "PO-48170",
+   "buyer": "Fabuwood",
+   "qty": 4,
+   "product": "AF Timber · Hàng mẫu Door / Frame",
+   "factory": "Xưởng #96",
+   "etd": "2026-11-25",
+   "lines": [
+    {
+     "no": 1,
+     "code": "AF TIMBER DB24-S",
+     "name": "Frame · AF TIMBER DB24-S",
+     "qty": 2,
+     "unit": "pcs"
+    },
+    {
+     "no": 2,
+     "code": "DS GTI VSD30-S",
+     "name": "Door · DS GTI VSD30-S",
+     "qty": 2,
+     "unit": "pcs"
+    }
+   ]
+  }
+ ],
+ "USERS": [
+  {
+   "id": "lead1",
+   "name": "Mr. Tín",
+   "role": "lead",
+   "initials": "MT",
+   "color": "#0d9488"
+  },
+  {
+   "id": "qc1",
+   "name": "D.Ly",
+   "role": "qc",
+   "initials": "DL",
+   "color": "#2563eb"
+  },
+  {
+   "id": "qc2",
+   "name": "Bùi Thái Văn",
+   "role": "qc",
+   "initials": "TV",
+   "color": "#7c3aed"
+  },
+  {
+   "id": "qc3",
+   "name": "Văn Sử",
+   "role": "qc",
+   "initials": "VS",
+   "color": "#db2777"
+  },
+  {
+   "id": "qc4",
+   "name": "Thùy Yên",
+   "role": "qc",
+   "initials": "TY",
+   "color": "#059669"
+  },
+  {
+   "id": "mer1",
+   "name": "Thùy Yến",
+   "role": "mer",
+   "initials": "TY",
+   "color": "#d97706"
+  },
+  {
+   "id": "admin1",
+   "name": "Admin",
+   "role": "admin",
+   "initials": "AD",
+   "color": "#6b7280"
+  },
+  {
+   "id": "qc5",
+   "name": "Mr Ngọc",
+   "role": "qc",
+   "initials": "MN",
+   "color": "#0891b2",
+   "org": "Outsourcing"
+  },
+  {
+   "id": "qc6",
+   "name": "Mr. Kent",
+   "role": "qc",
+   "initials": "MK",
+   "color": "#9333ea",
+   "org": "Outsourcing"
+  },
+  {
+   "id": "rv1",
+   "name": "Trần Trà My",
+   "role": "lead",
+   "initials": "TM",
+   "color": "#be123c",
+   "org": "QC Lead"
+  },
+  {
+   "id": "merch1",
+   "name": "Hà Linh",
+   "role": "mer",
+   "initials": "HL",
+   "color": "#ca8a04",
+   "org": "Merchandiser"
+  }
+ ],
+ "TYPES": {
+  "WW": {
+   "code": "11A",
+   "name": "Hàng trắng hoàn thiện",
+   "doc": "F-QTQAQCT01-03",
+   "title": "PHIẾU KIỂM TRA CHẤT LƯỢNG HÀNG TRẮNG HOÀN THIỆN"
+  },
+  "PLY": {
+   "code": "11B",
+   "name": "Plywood / Nguyên liệu",
+   "doc": "BM-VHGLF-02",
+   "title": "REPORT PLYWOOD 夹板检验报告"
+  },
+  "DIR": {
+   "code": "11C",
+   "name": "Báo cáo kiểm trên Chuyền",
+   "doc": "Daily Inspection Report",
+   "title": "DURING INLINE REPORT / BÁO CÁO KIỂM TRÊN CHUYỀN"
+  },
+  "PIG": {
+   "code": "11D",
+   "name": "Theo dõi mẫu màu Pigment",
+   "doc": "Sample Monitoring Report – Pigment",
+   "title": "SAMPLE MONITORING REPORT – PIGMENT / BÁO CÁO THEO DÕI MẪU MÀU PIGMENT"
+  },
+  "FIN": {
+   "code": "11E",
+   "name": "Kiểm Final - Đóng gói",
+   "doc": "Đề xuất (chưa có mẫu KH)",
+   "title": "FINAL INSPECTION & PACKING REPORT / BÁO CÁO KIỂM FINAL – ĐÓNG GÓI"
+  },
+  "LCR": {
+   "code": "11F",
+   "name": "Đóng container",
+   "doc": "Loading container report (Factory #116)"
+  },
+  "UVC": {
+   "code": "11G",
+   "name": "Theo dõi màu UV",
+   "doc": "UV Tracking"
+  },
+  "PHL": {
+   "code": "11H",
+   "name": "Báo cáo ảnh công đoạn",
+   "doc": "Photo report hàng mẫu"
+  }
+ }
+}
