@@ -7,6 +7,8 @@ COPY apps/web/package.json apps/web/
 RUN npm ci -w apps/web --include-workspace-root=false --no-audit --no-fund
 COPY apps/web apps/web
 RUN npm -w apps/web run build
+# Source maps are built (hidden) for debugging but never shipped to the public web root (VULN-18).
+RUN find apps/web/dist -name "*.map" -delete
 
 FROM caddy:2.8.4-alpine
 COPY --from=build /app/apps/web/dist /srv

@@ -153,3 +153,14 @@ describe('VULN-09 — brute force & password policy', () => {
     expect(ok.statusCode).toBe(200);
   });
 });
+
+describe('VULN-22 — client IP cannot be spoofed through X-Forwarded-For', () => {
+  it('only the hop added by the reverse proxy is trusted (only the configured proxy address is trusted)', async () => {
+    const { prisma } = await import('../src/db.js');
+    // Client sent "X-Forwarded-For: 6.6.6.6"; Caddy appended the real client 203.0.113.7.
+    await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { username: 'nobody-xff', password: 'x' },
+      headers: { 'x-requested-with': 'vhg-qc', 'x-forwarded-for': '6.6.6.6, 203.0.113.7' } });
+    const row = await prisma.auditLog.findFirst({ where: { action: 'auth.login_failed' }, orderBy: { at: 'desc' } });
+    expect(row?.ip).toBe('203.0.113.7');
+  });
+});

@@ -24,7 +24,14 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
   MAX_IMAGE_PIXELS: z.coerce.number().positive().default(50_000_000),
   THUMB_MAX_EDGE: z.coerce.number().int().positive().default(360),
-  TRUST_PROXY: bool('true'),
+  /**
+   * Addresses of reverse proxies whose X-Forwarded-For is trusted (VULN-22): comma-separated IPs/CIDRs or
+   * proxy-addr presets (loopback, linklocal, uniquelocal). Default 'loopback' (dev server / tests).
+   * Docker: the fixed subnet of the 'edge' network (EDGE_SUBNET), so only Caddy can set the client IP.
+   * Never trust whole private ranges when users connect from a LAN — they could spoof their IP.
+   * 'false' = no proxy. (Hop counts are refused by Fastify 5: they cannot validate the peer.)
+   */
+  TRUST_PROXY: z.string().default('loopback').transform((v): boolean | string => (v === 'false' ? false : v === 'true' ? true : v)),
   LOGIN_RATE_MAX: z.coerce.number().int().positive().default(10),
   COOKIE_SECURE: bool('true'),
   /** Serve Swagger UI at /api/docs in production (default off; always on in dev/test). */

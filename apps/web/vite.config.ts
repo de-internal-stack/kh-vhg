@@ -48,7 +48,7 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [serviceWorker()],
-  build: { target: 'es2020', sourcemap: true, chunkSizeWarningLimit: 800 },
+  build: { target: 'es2020', sourcemap: 'hidden', // no sourceMappingURL in bundles; .map files are removed from the production image chunkSizeWarningLimit: 800 },
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000', '/files': 'http://localhost:3000' },

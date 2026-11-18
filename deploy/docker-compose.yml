@@ -13,7 +13,9 @@ x-hardening: &hardening
 # Two networks: "edge" (proxy ↔ api) and "data" (api ↔ postgres/s3, no route to the outside).
 # The proxy cannot reach the database or the object store at all.
 networks:
-  edge: {}
+  # Fixed subnet so the API can trust X-Forwarded-For from Caddy only (TRUST_PROXY).
+  edge:
+    ipam: { config: [{ subnet: "${EDGE_SUBNET:-172.29.250.0/24}" }] }
   data: { internal: true }
 
 services:
@@ -79,6 +81,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      TRUST_PROXY: ${EDGE_SUBNET:-172.29.250.0/24}
       # Least-privilege role (no superuser, no DDL, audit_logs append-only) — see deploy/db/roles.sql.
       DATABASE_URL: postgresql://vhgqc_app:${APP_DB_PASSWORD}@postgres:5432/vhgqc?connection_limit=20
       APP_ORIGIN: https://${APP_DOMAIN}
