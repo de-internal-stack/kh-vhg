@@ -15,6 +15,8 @@ export interface AuthUser {
   color: string;
   org: string | null;
   authVersion: number;
+  /** id of the session that authenticated this request (never sent to clients) */
+  sessionId?: string;
 }
 
 declare module 'fastify' {
@@ -40,19 +42,34 @@ export async function revokeAllSessions(userId: string) {
   await prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 
-/** Resolve the session cookie → user. Sliding expiry is refreshed at most every 10 min. */
-export async function resolveSession(token: string | undefined, days: number): Promise<AuthUser | null> {
+/**
+ * Resolve the session cookie → user. Sliding (idle) expiry of `days` is refreshed at most every 10 min,
+ * but never beyond `maxDays` after login (absolute lifetime, VULN-16): a stolen cookie that is kept
+ * in use cannot live forever.
+ */
+export async function resolveSession(token: string | undefined, days: number, maxDays = Infinity): Promise<AuthUser | null> {
   if (!token || token.length > 100) return null;
   const s = await prisma.session.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } });
-  if (!s || s.revokedAt || s.expiresAt < new Date() || !s.user.active) return null;
-  if (Date.now() - s.lastSeenAt.getTime() > 600_000) {
+  const now = Date.now();
+  const hardEnd = s ? s.createdAt.getTime() + maxDays * 86400_000 : 0;
+  if (!s || s.revokedAt || s.expiresAt.getTime() < now || hardEnd < now || !s.user.active) return null;
+  if (now - s.lastSeenAt.getTime() > 600_000) {
     await prisma.session.update({
       where: { id: s.id },
-      data: { lastSeenAt: new Date(), expiresAt: new Date(Date.now() + days * 86400_000) },
+      data: { lastSeenAt: new Date(now), expiresAt: new Date(Math.min(now + days * 86400_000, hardEnd)) },
     });
   }
   const u = s.user;
-  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion };
+  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion, sessionId: s.id };
+}
+
+/** Sessions of a user (no token material). */
+export async function listSessions(userId: string) {
+  return prisma.session.findMany({
+    where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    orderBy: { lastSeenAt: 'desc' },
+    select: { id: true, userAgent: true, createdAt: true, lastSeenAt: true, expiresAt: true },
+  });
 }
 
 export function requireUser(req: FastifyRequest): AuthUser {

@@ -6,7 +6,7 @@ import type { Config } from '../config.js';
 import { ApiError, badRequest } from '../lib/errors.js';
 import { burnTime, hashPassword, lockDurationMs, passwordPolicyError, verifyPassword } from './password.js';
 import {
-  SESSION_COOKIE, clearSessionCookie, createSession, publicUser, requireUser, revokeSession, setSessionCookie, revokeAllSessions,
+  SESSION_COOKIE, clearSessionCookie, createSession, listSessions, publicUser, requireUser, revokeSession, setSessionCookie, revokeAllSessions,
 } from './session.js';
 
 const LOGIN_FAILED = 'Sai tên đăng nhập hoặc mật khẩu. Sau 5 lần sai, đăng nhập bị tạm khoá — thử lại sau ít phút hoặc nhờ quản trị đặt lại mật khẩu.';
@@ -84,5 +84,20 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
     setSessionCookie(reply, token, expiresAt, cfg.COOKIE_SECURE);
     await audit({ userId: u.id, action: 'auth.password_changed', ip: req.ip });
     return { ok: true };
+  });
+
+  /** My active sessions (devices) — VULN-16. */
+  app.get('/api/v1/auth/sessions', { schema: { tags: ['auth'] } }, async (req) => {
+    const u = requireUser(req);
+    const rows = await listSessions(u.id);
+    return { sessions: rows.map((s) => ({ ...s, current: s.id === u.sessionId })) };
+  });
+
+  /** Sign out every other device (e.g. after losing a phone). */
+  app.post('/api/v1/auth/sessions/revoke-others', { schema: { tags: ['auth'] } }, async (req) => {
+    const u = requireUser(req);
+    const r = await prisma.session.updateMany({ where: { userId: u.id, revokedAt: null, NOT: { id: u.sessionId ?? '' } }, data: { revokedAt: new Date() } });
+    await audit({ userId: u.id, action: 'auth.sessions_revoked', detail: { scope: 'others', count: r.count }, ip: req.ip });
+    return { revoked: r.count };
   });
 }

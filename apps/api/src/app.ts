@@ -64,7 +64,7 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
       if (origin && !allowedOrigins.has(origin) && cfg.NODE_ENV === 'production') throw new ApiError(403, 'csrf', 'Origin không hợp lệ');
     }
     const token = req.cookies[SESSION_COOKIE];
-    if (token) req.user = (await resolveSession(token, cfg.SESSION_DAYS)) ?? undefined;
+    if (token) req.user = (await resolveSession(token, cfg.SESSION_DAYS, cfg.SESSION_MAX_DAYS)) ?? undefined;
   });
 
   app.setErrorHandler((err, req, reply) => {

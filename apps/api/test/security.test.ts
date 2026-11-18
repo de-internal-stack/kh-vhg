@@ -164,3 +164,35 @@ describe('VULN-22 — client IP cannot be spoofed through X-Forwarded-For', () =
     expect(row?.ip).toBe('203.0.113.7');
   });
 });
+
+describe('VULN-16 — session lifetime and revocation', () => {
+  it('a session older than SESSION_MAX_DAYS is rejected even if it was kept active', async () => {
+    const { prisma } = await import('../src/db.js');
+    const s = await loginAs(app, 'qc4');
+    expect((await call(app, s, 'GET', '/api/v1/auth/me')).statusCode).toBe(200);
+    const token = decodeURIComponent(s.cookie.split('=')[1]);
+    const { createHash } = await import('node:crypto');
+    await prisma.session.update({
+      where: { tokenHash: createHash('sha256').update(token).digest('hex') },
+      data: { createdAt: new Date(Date.now() - 91 * 86400_000), lastSeenAt: new Date() }, // used minutes ago, created 91 days ago
+    });
+    expect((await call(app, s, 'GET', '/api/v1/auth/me')).statusCode).toBe(401);
+  });
+
+  it('a user lists their sessions and signs out other devices; an admin signs a user out everywhere', async () => {
+    const phone = await loginAs(app, 'qc6');
+    const laptop = await loginAs(app, 'qc6');
+    const list = (await call(app, laptop, 'GET', '/api/v1/auth/sessions')).json().sessions;
+    expect(list.length).toBeGreaterThanOrEqual(2);
+    expect(list.filter((x: { current: boolean }) => x.current)).toHaveLength(1);
+    expect(JSON.stringify(list)).not.toMatch(/token/i);
+    expect((await call(app, laptop, 'POST', '/api/v1/auth/sessions/revoke-others', {})).json().revoked).toBeGreaterThanOrEqual(1);
+    expect((await call(app, phone, 'GET', '/api/v1/auth/me')).statusCode).toBe(401);
+    expect((await call(app, laptop, 'GET', '/api/v1/auth/me')).statusCode).toBe(200);
+    const admin = await loginAs(app, 'admin1');
+    const lead = await loginAs(app, 'lead1');
+    expect((await call(app, lead, 'POST', '/api/v1/admin/users/qc6/revoke-sessions', {})).statusCode).toBe(403);
+    expect((await call(app, admin, 'POST', '/api/v1/admin/users/qc6/revoke-sessions', {})).statusCode).toBe(200);
+    expect((await call(app, laptop, 'GET', '/api/v1/auth/me')).statusCode).toBe(401);
+  });
+});

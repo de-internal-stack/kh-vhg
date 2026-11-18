@@ -11,7 +11,10 @@ const schema = z.object({
   APP_ORIGIN: z.string().default('http://localhost:5173'),
   /** Extra allowed origins (comma-separated), e.g. a temporary tunnel URL. */
   APP_EXTRA_ORIGINS: z.string().default(''),
+  /** Idle timeout: a session unused for this long expires (must exceed OFFLINE_SESSION_DAYS). */
   SESSION_DAYS: z.coerce.number().positive().default(30),
+  /** Absolute session lifetime from login, whatever the activity (VULN-16). */
+  SESSION_MAX_DAYS: z.coerce.number().positive().default(90),
   OFFLINE_SESSION_DAYS: z.coerce.number().positive().default(7),
   STORAGE_DRIVER: z.enum(['s3', 'fs']).default('fs'),
   FS_STORAGE_DIR: z.string().default('./storage'),

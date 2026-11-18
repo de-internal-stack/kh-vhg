@@ -134,6 +134,16 @@ export async function adminRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  /** Admin: sign a user out of every device (lost/stolen phone, suspected compromise) — VULN-16. */
+  app.post('/api/v1/admin/users/:id/revoke-sessions', { schema: { tags: ['admin'] } }, async (req) => {
+    const admin = requireRole(req, 'admin');
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    if (!(await prisma.user.findUnique({ where: { id } }))) throw notFound();
+    const r = await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit({ userId: admin.id, action: 'admin.sessions_revoked', entityType: 'users', entityId: id, detail: { count: r.count }, ip: req.ip });
+    return { revoked: r.count };
+  });
+
   app.get('/api/v1/admin/audit', { schema: { tags: ['admin'] } }, async (req) => {
     requireRole(req, 'admin');
     const q = z.object({ entityType: z.string().optional(), entityId: z.string().optional(), limit: z.coerce.number().int().min(1).max(500).default(100) }).parse(req.query);
