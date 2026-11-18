@@ -27,8 +27,12 @@ const schema = z.object({
   TRUST_PROXY: bool('true'),
   LOGIN_RATE_MAX: z.coerce.number().int().positive().default(10),
   COOKIE_SECURE: bool('true'),
+  /** Serve Swagger UI at /api/docs in production (default off; always on in dev/test). */
+  API_DOCS: bool('false'),
   // Shared secret for the Base Service PO webhook (≥ 24 chars). Empty = webhook disabled.
-  BASE_WEBHOOK_SECRET: z.string().default(''),
+  BASE_WEBHOOK_SECRET: z.string().default('').refine((s) => s === '' || s.length >= 24, 'BASE_WEBHOOK_SECRET must be empty (disabled) or at least 24 characters'),
+  /** true = only HMAC-signed deliveries are accepted (set once Base Service signs requests). */
+  BASE_WEBHOOK_REQUIRE_SIGNATURE: bool('false'),
 });
 
 export type Config = z.infer<typeof schema>;

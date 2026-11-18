@@ -4,7 +4,7 @@ import { prisma } from '../db.js';
 import { audit } from '../audit.js';
 import type { Config } from '../config.js';
 import { ApiError, badRequest } from '../lib/errors.js';
-import { burnTime, hashPassword, passwordPolicyError, verifyPassword } from './password.js';
+import { burnTime, hashPassword, lockDurationMs, passwordPolicyError, verifyPassword } from './password.js';
 import {
   SESSION_COOKIE, clearSessionCookie, createSession, publicUser, requireUser, revokeSession, setSessionCookie, revokeAllSessions,
 } from './session.js';
@@ -25,10 +25,22 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
       await audit({ action: 'auth.login_failed', detail: { username }, ip: req.ip });
       throw new ApiError(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu');
     }
+    // Per-account lockout (VULN-09): while locked the password is not even checked.
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      await burnTime(body.data.password);
+      await audit({ userId: user.id, action: 'auth.login_locked', ip: req.ip });
+      const min = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000);
+      throw new ApiError(429, 'account_locked', `Đăng nhập sai quá nhiều lần — tài khoản tạm khoá, thử lại sau ${min} phút`);
+    }
     if (!(await verifyPassword(body.data.password, user.passwordHash))) {
-      await audit({ userId: user.id, action: 'auth.login_failed', ip: req.ip });
+      // Atomic increment: parallel guesses cannot all read the same counter.
+      const { failedLogins: failed } = await prisma.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+      const lockMs = lockDurationMs(failed);
+      if (lockMs) await prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() + lockMs) } });
+      await audit({ userId: user.id, action: lockMs ? 'auth.account_locked' : 'auth.login_failed', detail: { failed, ...(lockMs ? { lockMinutes: lockMs / 60_000 } : {}) }, ip: req.ip });
       throw new ApiError(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu');
     }
+    if (user.failedLogins || user.lockedUntil) await prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
     const { token, expiresAt } = await createSession(user.id, cfg.SESSION_DAYS, req.headers['user-agent']);
     setSessionCookie(reply, token, expiresAt, cfg.COOKIE_SECURE);
     await audit({ userId: user.id, action: 'auth.login', ip: req.ip });
@@ -59,7 +71,7 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
     const u = requireUser(req);
     const body = z.object({ current: z.string().min(1), next: z.string() }).safeParse(req.body);
     if (!body.success) throw badRequest('Thiếu thông tin');
-    const policy = passwordPolicyError(body.data.next);
+    const policy = passwordPolicyError(body.data.next, u.username);
     if (policy) throw badRequest(policy);
     const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
     if (!(await verifyPassword(body.data.current, row.passwordHash))) throw new ApiError(400, 'invalid_credentials', 'Mật khẩu hiện tại không đúng');

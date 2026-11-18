@@ -7,7 +7,8 @@
  * then POs are upserted idempotently. Re-delivery of the same event is a no-op.
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import type { Config } from '../config.js';
@@ -20,12 +21,33 @@ import { mapPayload, type MappedPo } from './po-mapper.js';
 const SOURCE = 'base-service';
 export const WEBHOOK_PATH = '/api/v1/webhooks/base-service/po';
 
-function tokenOk(req: FastifyRequest, secret: string): boolean {
-  const h = req.headers;
-  const q = (req.query as Record<string, string | undefined>) ?? {};
-  const given = (h['x-webhook-token'] as string) || (h.authorization?.startsWith('Bearer ') ? h.authorization.slice(7) : '') || q.token || '';
-  const a = Buffer.from(String(given)), b = Buffer.from(secret);
+const eq = (x: string, y: string) => {
+  const a = Buffer.from(x), b = Buffer.from(y);
   return a.length === b.length && timingSafeEqual(a, b);
+};
+const SIG_WINDOW_S = 300;
+
+/**
+ * Webhook authentication (VULN-10). Never from the query string (URLs end up in access logs).
+ *  1. HMAC (preferred): X-Webhook-Timestamp = unix seconds (±5 min) and
+ *     X-Webhook-Signature = "sha256=" + hex(HMAC_SHA256(secret, timestamp + "." + rawBody)).
+ *     A stale timestamp or a signature replayed with another body fails.
+ *  2. Shared token in X-Webhook-Token / Authorization: Bearer — only while BASE_WEBHOOK_REQUIRE_SIGNATURE=false.
+ */
+function authOk(req: FastifyRequest, cfg: Config): boolean {
+  const h = req.headers;
+  const secret = cfg.BASE_WEBHOOK_SECRET;
+  const sig = String(h['x-webhook-signature'] ?? '');
+  if (sig) {
+    const ts = Number(h['x-webhook-timestamp']);
+    if (!Number.isInteger(ts) || Math.abs(Date.now() / 1000 - ts) > SIG_WINDOW_S) return false;
+    const raw = (req as FastifyRequest & { rawBody?: Buffer }).rawBody ?? Buffer.alloc(0);
+    const mac = createHmac('sha256', secret).update(`${ts}.`).update(raw).digest('hex');
+    return eq(sig.replace(/^sha256=/, ''), mac);
+  }
+  if (cfg.BASE_WEBHOOK_REQUIRE_SIGNATURE) return false;
+  const given = (h['x-webhook-token'] as string) || (h.authorization?.startsWith('Bearer ') ? h.authorization.slice(7) : '');
+  return !!given && eq(String(given), secret);
 }
 
 const SAFE_HEADERS = ['content-type', 'user-agent', 'x-event-id', 'x-request-id', 'x-delivery-id', 'x-base-event', 'x-event-type', 'x-forwarded-for'];
@@ -73,9 +95,24 @@ export async function webhookRoutes(app: FastifyInstance, cfg: Config) {
     bodyLimit: 5 * 1024 * 1024,
     config: { rateLimit: { max: 300, timeWindow: '1 minute' } },
     schema: { tags: ['webhooks'], summary: 'Base Service đẩy dữ liệu PO (tạo/cập nhật PO + dòng PO)' },
+    // Keep the exact bytes for HMAC verification, then hand an identical stream to the body parser.
+    preParsing: async (req, _reply, payload) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      for await (const c of payload) {
+        size += (c as Buffer).length;
+        if (size > 5 * 1024 * 1024) throw new ApiError(413, 'too_large', 'Dữ liệu quá lớn');
+        chunks.push(c as Buffer);
+      }
+      const raw = Buffer.concat(chunks);
+      (req as FastifyRequest & { rawBody?: Buffer }).rawBody = raw;
+      const out = Readable.from([raw]) as Readable & { receivedEncodedLength?: number };
+      out.receivedEncodedLength = raw.length;
+      return out;
+    },
   }, async (req, reply) => {
     if (!cfg.BASE_WEBHOOK_SECRET) throw new ApiError(503, 'webhook_disabled', 'Webhook chưa được cấu hình (BASE_WEBHOOK_SECRET)');
-    if (!tokenOk(req, cfg.BASE_WEBHOOK_SECRET)) throw new ApiError(401, 'invalid_token', 'Sai token webhook');
+    if (!authOk(req, cfg)) throw new ApiError(401, 'invalid_token', 'Sai token hoặc chữ ký webhook');
 
     const body = req.body ?? null;
     const raw = typeof body === 'string' ? body : JSON.stringify(body);

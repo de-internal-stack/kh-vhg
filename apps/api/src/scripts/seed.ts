@@ -20,7 +20,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export async function seedAdmin(username: string, password: string) {
   const existing = await prisma.user.findFirst({ where: { role: 'admin', active: true } });
   if (existing) return { created: false, id: existing.id };
-  const pe = passwordPolicyError(password);
+  // Full policy in production; dev/test keep their documented demo credentials.
+  const pe = process.env.NODE_ENV === 'production' ? passwordPolicyError(password, username) : password.length < 8 ? 'Mật khẩu tối thiểu 8 ký tự' : null;
   if (pe) throw new Error('ADMIN_PASSWORD: ' + pe);
   const u = await prisma.user.create({
     data: { id: 'admin', username: username.toLowerCase(), name: 'Administrator', role: 'admin', initials: 'AD', color: '#6b7280', passwordHash: await hashPassword(password) },
@@ -37,7 +38,7 @@ interface Demo {
 export async function seedDemo(demoPassword: string, file = path.resolve(here, '../../prisma/seed-data/demo.json')) {
   if ((await prisma.inspection.count()) > 0) return { skipped: 'database already has inspections' };
   if (!existsSync(file)) throw new Error('Demo dataset not found: ' + file);
-  const pe = passwordPolicyError(demoPassword);
+  const pe = demoPassword.length < 8 ? 'Mật khẩu tối thiểu 8 ký tự' : null; // demo data never loads in production
   if (pe) throw new Error('DEMO_PASSWORD: ' + pe);
   const demo = JSON.parse(readFileSync(file, 'utf8')) as Demo;
   // Optional subset: DEMO_INSPECTIONS=ID1,ID2,… keeps those inspections and only the

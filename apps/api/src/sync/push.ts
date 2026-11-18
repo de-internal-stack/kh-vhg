@@ -10,6 +10,24 @@ import { canViewRecord } from './pull.js';
 
 const isOpsUser = (u: AuthUser) => u.role === 'admin' || u.role === 'lead';
 
+const NOTIF_REF: Record<string, string> = { insp: 'inspections', ncr: 'ncrs' };
+/**
+ * VULN-06: a QC/Merchandiser may only notify people about a record that both sender and recipient
+ * can see (prototype: notify(inspTargets/ncrTargets, …)). Prevents spoofed notices to arbitrary users.
+ * Lead/Admin notifications (assignments, ship exceptions, …) are unrestricted.
+ */
+async function assertNotificationAllowed(tx: Tx, user: AuthUser, after: Record<string, unknown>) {
+  if (isOpsUser(user)) return;
+  if (typeof after.text !== 'string' || after.text.length > 500) throw new RuleError('invalid', 'Nội dung thông báo không hợp lệ');
+  const ref = after.ref as { kind?: unknown; id?: unknown } | undefined;
+  const coll = NOTIF_REF[String(ref?.kind)];
+  if (!coll || typeof ref?.id !== 'string') throw new RuleError('forbidden', 'Thông báo phải gắn với phiếu/NCR');
+  if (!(await canViewRecord(tx, user, coll, ref.id))) throw new RuleError('forbidden', 'Bạn không có quyền với bản ghi được thông báo');
+  const to = await tx.user.findUnique({ where: { id: String(after.to) }, select: { id: true, role: true, active: true } });
+  if (!to?.active) throw new RuleError('invalid', 'Người nhận không tồn tại');
+  if (!(await canViewRecord(tx, { ...user, id: to.id, role: to.role }, coll, ref.id))) throw new RuleError('forbidden', 'Người nhận không liên quan đến bản ghi này');
+}
+
 /**
  * Photos newly referenced by a record must belong to that record or to a record the user may see.
  * Otherwise a user could reference a foreign photo URL in their own NCR and gain access to it
@@ -171,6 +189,7 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
       authorizeMutation({ user, collection: coll, op: m.op, before: curPayload, after, changed });
       if (after) {
         await assertAttachmentRefs(tx, user, coll, m.id, curPayload, after);
+        if (coll === 'notifications' && !curPayload) await assertNotificationAllowed(tx, user, after);
         assertNoInlineBinary(after);
         assertSafeUrls(after);
         for (const c of def.columns) if (c.required && columnValue(c, after) == null) throw new RuleError('invalid', `Thiếu trường bắt buộc: ${c.column}`);

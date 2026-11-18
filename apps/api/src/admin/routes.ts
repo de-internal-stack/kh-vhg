@@ -78,7 +78,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const admin = requireRole(req, 'admin');
     const b = userCreate.safeParse(req.body);
     if (!b.success) throw badRequest(b.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ');
-    const pe = passwordPolicyError(b.data.password);
+    const pe = passwordPolicyError(b.data.password, b.data.username);
     if (pe) throw badRequest(pe);
     if (await prisma.user.findUnique({ where: { username: b.data.username } })) throw conflict('Tên đăng nhập đã tồn tại');
     const id = b.data.id ?? `${b.data.role}-${b.data.username}`.replace(/[^a-z0-9_-]/g, '-').slice(0, 40);
@@ -103,7 +103,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (id === admin.id && (b.data.active === false || (b.data.role && b.data.role !== 'admin'))) throw badRequest('Không thể tự khoá hoặc tự hạ quyền tài khoản admin đang dùng');
     const { password, ...rest } = b.data;
     if (password !== undefined) {
-      const pe = passwordPolicyError(password);
+      const pe = passwordPolicyError(password, cur.username);
       if (pe) throw badRequest(pe);
     }
     const scopeChange = (rest.role && rest.role !== cur.role) || rest.active === false;
@@ -112,7 +112,7 @@ export async function adminRoutes(app: FastifyInstance) {
         where: { id },
         data: {
           ...rest,
-          ...(password !== undefined ? { passwordHash: await hashPassword(password) } : {}),
+          ...(password !== undefined ? { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null } : {}),
           ...(scopeChange ? { authVersion: { increment: 1 } } : {}),
         },
       });

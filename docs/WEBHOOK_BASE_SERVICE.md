@@ -5,14 +5,28 @@
 POST https://<tên-miền-VHG-QC>/api/v1/webhooks/base-service/po
 ```
 
-## Xác thực (chọn 1)
-| Cách | Ví dụ |
-|---|---|
-| Header (khuyến nghị) | `X-Webhook-Token: <token>` |
-| Bearer | `Authorization: Bearer <token>` |
-| Query (khi không đặt được header) | `…/po?token=<token>` |
+## Xác thực
 
-Token do quản trị VHG QC cấp riêng (biến `BASE_WEBHOOK_SECRET`), gửi qua kênh bảo mật. Sai/thiếu token → `401`.
+**Khuyến nghị — chữ ký HMAC (chống giả mạo & phát lại):**
+
+| Header | Giá trị |
+|---|---|
+| `X-Webhook-Timestamp` | Unix time (giây) lúc gửi; lệch quá ±5 phút → `401` |
+| `X-Webhook-Signature` | `sha256=` + hex(HMAC-SHA256(secret, `<timestamp>.<body thô>`)) |
+
+```bash
+TS=$(date +%s); BODY='{"po_number":"56191"}'
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+curl -X POST https://<tên-miền>/api/v1/webhooks/base-service/po -H "Content-Type: application/json"   -H "X-Webhook-Timestamp: $TS" -H "X-Webhook-Signature: sha256=$SIG" --data "$BODY"
+```
+
+**Tạm thời — token cố định** (khi bên gửi chưa ký được): `X-Webhook-Token: <secret>` hoặc `Authorization: Bearer <secret>`.
+Khi Base Service đã ký HMAC, đặt `BASE_WEBHOOK_REQUIRE_SIGNATURE=true` để tắt cách này.
+
+**Không còn hỗ trợ** `?token=` trên URL (URL bị ghi vào log proxy/ứng dụng → lộ secret).
+
+Secret (`BASE_WEBHOOK_SECRET`, tối thiểu 24 ký tự, sinh bằng `openssl rand -hex 24`) do quản trị VHG QC cấp riêng qua kênh bảo mật. Sai/thiếu → `401`.
+Mỗi lần gửi nên có `X-Event-Id` duy nhất: gửi lại cùng event là no-op.
 
 ## Dữ liệu
 `Content-Type: application/json` (cũng nhận `application/x-www-form-urlencoded`). Gửi **1 PO**, **mảng PO**, hoặc bọc trong `data`/`pos`/`orders`.

@@ -71,6 +71,7 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
+      BASE_WEBHOOK_REQUIRE_SIGNATURE: ${BASE_WEBHOOK_REQUIRE_SIGNATURE:-false}
       LOG_LEVEL: info
     depends_on:
       db-roles: { condition: service_completed_successfully }
