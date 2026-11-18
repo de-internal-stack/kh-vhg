@@ -9,7 +9,11 @@ import { uuid } from './ids';
 import { processImage, ImageProcessError, type ImagePolicy, DEFAULT_POLICY } from './image';
 
 export const fullUrl = (id: string) => `/files/${id}/full`;
-export const thumbUrlOf = (url: string) => (url || '').replace(/\/full$/, '/thumb');
+/** The only photo URL shape the app ever produces; anything else in synced data is untrusted. */
+export const SAFE_FILE_URL = /^\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(full|thumb)$/;
+export const PHOTO_PLACEHOLDER = '/icons/icon-192.png';
+/** Thumbnail URL for rendering. Non-conforming input (e.g. `javascript:`, quotes) never reaches HTML. */
+export const thumbUrlOf = (url: string) => (SAFE_FILE_URL.test(url || '') ? url.replace(/\/full$/, '/thumb') : PHOTO_PLACEHOLDER);
 export const attIdOf = (url: string) => /\/files\/([0-9a-f-]{36})\//.exec(url || '')?.[1] ?? null;
 
 export class StorageFullError extends Error {}

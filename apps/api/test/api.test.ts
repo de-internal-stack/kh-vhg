@@ -140,7 +140,7 @@ describe('authorization on push (server is the authority)', () => {
   it('notifications cannot be spoofed nor read-marked for someone else', async () => {
     let r = await push(qc1, [{ mutationId: mid(), collection: 'notifications', id: 'N-T-1', op: 'upsert', baseVersion: 0, data: { id: 'N-T-1', to: 'lead1', by: 'lead1', text: 'fake', read: false } }]);
     expect(r.json().results[0].status).toBe('rejected');
-    r = await push(qc1, [{ mutationId: mid(), collection: 'notifications', id: 'N-T-2', op: 'upsert', baseVersion: 0, data: { id: 'N-T-2', to: 'lead1', by: 'qc1', text: 'ok', read: false } }]);
+    r = await push(qc1, [{ mutationId: mid(), collection: 'notifications', id: 'N-T-2', op: 'upsert', baseVersion: 0, data: { id: 'N-T-2', to: 'lead1', by: 'qc1', text: 'ok', read: false, ref: { kind: 'insp', id: 'INS-006' } } }]);
     expect(r.json().results[0].status).toBe('applied');
     r = await push(qc3, [{ mutationId: mid(), collection: 'notifications', id: 'N-T-2', op: 'upsert', baseVersion: 1, fields: ['read'], data: { read: true } }]);
     expect(r.json().results[0].status).toBe('rejected');

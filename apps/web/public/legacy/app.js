@@ -623,7 +623,7 @@ function openCreateInsp(poId){
     <div class="modal-title">Tạo phiếu kiểm tra</div>
     <div class="modal-sub" id="ci-sub">${poId?`PO ${esc(poId)} · ${esc(getPO(poId).product)}`:''}</div>
     ${!poId?`<div class="form-group"><label class="form-label">Purchase Order *</label>
-      <div class="po-pick"><input class="form-input" id="ci-po-q" autocomplete="off" placeholder="Tìm PO, sản phẩm, nhà máy…" oninput="poPick(this.value)" onfocus="poPick(this.value,1)" onblur="setTimeout(()=>{const l=document.getElementById('ci-po-l');l&&(l.hidden=true)},180)"><div class="po-pick-l" id="ci-po-l" hidden></div></div>
+      <div class="po-pick"><input class="form-input" id="ci-po-q" autocomplete="off" placeholder="Tìm PO, sản phẩm, nhà máy…" oninput="poPick(this.value)" onfocus="poPick(this.value,1)" onblur="hideSoon('ci-po-l')"><div class="po-pick-l" id="ci-po-l" hidden></div></div>
       <select class="form-select" id="ci-po" hidden>${poOptions}</select></div>`:''}
     <div class="form-group">
       <label class="form-label">Loại kiểm tra *</label>
@@ -1076,7 +1076,7 @@ function renderInspForm(id){
   document.getElementById('header-actions').innerHTML = `<span style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">${answered}/${total}</strong> đã đánh giá</span>`;
 
   const items = ins.checklistItems.map((item,idx)=>`
-    <div class="check-card ${item.result?item.result+'-state':''} ${item.result==='pass'||item.result==='na'?'cc-done':''}" id="cc-${idx}" onclick="if(this.classList.contains('cc-done')&&!this.classList.contains('cc-open')){this.classList.add('cc-open')}">
+    <div class="check-card ${item.result?item.result+'-state':''} ${item.result==='pass'||item.result==='na'?'cc-done':''}" id="cc-${idx}" onclick="ccReopen(this)">
       <div class="check-label">${idx+1}. ${esc(item.label)}<span class="cc-sum">${item.value?esc(String(item.value))+' · ':''}<b class="${esc(item.result)}">${item.result==='pass'?'✓ Đạt':item.result==='na'?'N/A':''}</b></span></div>
       ${item.spec?`<div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">📐 ${esc(item.spec)}</div>`:''}
       ${item.type==='number'?`<div style="margin-bottom:8px;display:flex;align-items:center;gap:8px">
@@ -1241,7 +1241,7 @@ function renderInspections(){
     <div class="tabs" id="insp-tabs"></div>
     <div class="card insp-filter" style="padding:12px 14px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
       <input class="form-input if-q" style="width:200px;padding:7px 10px;font-size:13px" placeholder="Tìm mã phiếu, PO…" value="${esc(F.q)}" oninput="setInspF('q',this.value)">
-      <button class="if-tog" type="button" aria-label="Bộ lọc" onclick="this.closest('.insp-filter').classList.toggle('open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><b id="if-n"></b></button>
+      <button class="if-tog" type="button" aria-label="Bộ lọc" onclick="toggleClosest(this,'.insp-filter','open')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><b id="if-n"></b></button>
       <select ${ctl} onchange="setInspF('type',this.value)"><option value="">Tất cả loại phiếu</option>${typeOpts}</select>
       <span id="if-presets" style="display:flex;gap:6px;flex-wrap:wrap">${presets.map(([p,l])=>`<button class="chip" data-p="${p}" onclick="setInspF('preset','${p}')">${l}</button>`).join('')}</span>
       <select ${ctl} onchange="setInspF('sort',this.value)">
@@ -1651,17 +1651,33 @@ function printReport(insId){
     <div class="sig-box"><div class="sig-line">QC Lead / Trưởng QC</div></div>
     <div class="sig-box"><div class="sig-line">Nhà máy / Factory</div></div>
   </div>
-  <script>window.onload=function(){window.print();};<\/script></body></html>`;
+  </body></html>`;
 
   const w = window.open('','_blank');
   w.document.write(html);
   w.document.close();
+  printWhenReady(w,0);
 }
 
 function typeChipText(key){ const t=TYPES[key]||{}; return t.name||key; }
 
 // ═══════════════ PHOTOS · REASSIGN · FOLLOW · NOTIFY · PHOTO LOG · SHIP BLOCK ═══════════════
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// ── Helpers called from on*="" attributes. Inline handlers must stay plain calls like fn('a',1,this.value)
+//    so they run under a CSP without 'unsafe-inline' (interpreted by src/core/inline-handlers.ts).
+function hideSoon(id){ setTimeout(()=>{const l=document.getElementById(id);l&&(l.hidden=true)},180); }
+function ccReopen(el){ if(el.classList.contains('cc-done')&&!el.classList.contains('cc-open')) el.classList.add('cc-open'); }
+function toggleClosest(el,sel,cls){ el.closest(sel)?.classList.toggle(cls); }
+function rememberOpen(el,key){ try{localStorage.setItem(key,el.open?'1':'0')}catch(e){} }
+function autoGrow(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
+function dfSetDefect(id,k,v){ dfSet(id,`doc.defects.${k}.d`,v); const m=TC_DEFECTS.find(x=>x[0]===v); if(m) dfSet(id,`doc.defects.${k}.sev`,m[1],1); }
+function toggleRowOpen(ev,el){ if(!ev.target.closest('input,button,select,textarea,label,a,img')) el.classList.toggle('open'); }
+function goHash(h){ location.hash=h; }
+function scrollToSoon(id){ setTimeout(()=>document.getElementById(id)?.scrollIntoView({block:'center'}),60); }
+function closeSearchSoon(){ setTimeout(()=>{const p=document.getElementById('spop');p&&p.remove();document.querySelector('.topbar').classList.remove('srch')},180); }
+function toggleSidePanelFull(){ const p=document.getElementById('side-panel');p.classList.toggle('full');try{localStorage.setItem('vhg-sp-full',p.classList.contains('full')?'1':'')}catch(e){} }
+/** Print window without an inline <script> (blocked by CSP): print from the opener once images are loaded. */
+function printWhenReady(w,delay){ setTimeout(()=>{const imgs=[...w.document.images].filter(i=>!i.complete);Promise.all(imgs.map(i=>new Promise(r=>{i.onload=i.onerror=r}))).then(()=>{w.focus();w.print();});},delay); }
 function nowISO(){ return new Date().toISOString(); }
 function gi(id){ return DB.inspections.find(i=>i.id===id); }
 const PHL_STAGES = ['Lắp ráp linh kiện','Chà nhám / thành hình / độ ẩm','Khoan lỗ / kiểm xử lý','Phun UV / chà nhám / kiểm','Sơn (màu, độ bóng)','Bắt bộ / ráp thử'];
@@ -1702,7 +1718,7 @@ function pushPhotos(arr,urls){ urls.forEach(u=>arr.push({url:u,at:nowISO(),by:ME
 function thumbUrl(u){ return window.__vhg.thumbUrl(u); }
 function thumbsHtml(photos,del){
   if(!photos||!photos.length) return '';
-  return `<div class="thumbs">${photos.map((p,j)=>`<div class="thumb-wrap">${window.__vhg.photoBadge(p.url)}<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl(p.url)}" alt="${esc(p.caption||'Ảnh')}" onclick="viewPhoto('${esc(p.url)}')">${del?`<button class="thumb-del" aria-label="Xoá ảnh" onclick="event.stopPropagation();${del(j)}">✕</button>`:''}</div>`).join('')}</div>`;
+  return `<div class="thumbs">${photos.map((p,j)=>`<div class="thumb-wrap">${window.__vhg.photoBadge(p.url)}<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl(p.url)}" alt="${esc(p.caption||'Ảnh')}" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)">${del?`<button class="thumb-del" aria-label="Xoá ảnh" onclick="event.stopPropagation();${del(j)}">✕</button>`:''}</div>`).join('')}</div>`;
 }
 window.viewPhoto = src=>window.__vhg.viewPhoto(src);
 
@@ -1959,7 +1975,7 @@ window.showInspDetail=function(id){
   const ph=collectPhotos(ins);
   let extra=ins.stages?stagesReadHtml(ins):'';
   extra+=`<div class="section-title" style="margin-top:18px">Hình ảnh (${esc(ph.length)})</div>`+(ph.length
-    ?`<div class="thumbs">${ph.map(p=>`<div class="thumb-wrap" title="${esc(p.label)}"><img class="thumb" src="${thumbUrl(p.url)}" loading="lazy" onclick="viewPhoto('${esc(p.url)}')"><div class="thumb-cap">${esc(p.label)}</div></div>`).join('')}</div>`
+    ?`<div class="thumbs">${ph.map(p=>`<div class="thumb-wrap" title="${esc(p.label)}"><img class="thumb" src="${thumbUrl(p.url)}" loading="lazy" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)"><div class="thumb-cap">${esc(p.label)}</div></div>`).join('')}</div>`
     :'<div style="font-size:12px;color:var(--muted)">Chưa có ảnh</div>');
   extra+=historyHtml(ins);
   body.insertAdjacentHTML('beforeend',extra);
@@ -2087,7 +2103,7 @@ window.showPODetail=function(poId){
       <div class="info-row" style="display:block"><div class="info-label">Người mua</div><div class="info-value">${esc(po.buyer)}</div></div>
       <div class="info-row" style="display:block"><div class="info-label">ETD</div><div class="info-value" style="color:${dl<7?'var(--fail)':'var(--text)'}">${fmtDate(po.etd)} (${dLeft(dl)})</div></div>
     </div>`}
-    <details class="pd-lines" ${(()=>{let v=null;try{v=localStorage.getItem('vhg-pdlines-open')}catch(e){}return (v===null?innerWidth>640:v==='1')?'open':''})()} ontoggle="try{localStorage.setItem('vhg-pdlines-open',this.open?'1':'0')}catch(e){}"><summary class="section-title pd-sum">PO Lines (${(po.lines||[]).length} dòng · ${po.qty.toLocaleString('vi-VN')} tổng)</summary>
+    <details class="pd-lines" ${(()=>{let v=null;try{v=localStorage.getItem('vhg-pdlines-open')}catch(e){}return (v===null?innerWidth>640:v==='1')?'open':''})()} ontoggle="rememberOpen(this,'vhg-pdlines-open')"><summary class="section-title pd-sum">PO Lines (${(po.lines||[]).length} dòng · ${po.qty.toLocaleString('vi-VN')} tổng)</summary>
     ${mLines}<div class="tbl-wrap pd-d" style="margin-bottom:20px">
       ${poLinesTable(po)}
     </div></details>
@@ -2126,7 +2142,7 @@ window.renderPhotos=function(poFilter){
   const f=poFilter||'', list=f?all.filter(p=>p.poId===f):all, pos=[...new Set(all.map(p=>p.poId))];
   setPage('Hình ảnh QC',`<div class="filter-bar"><select class="form-select" style="width:auto" onchange="renderPhotos(this.value)">
       <option value="">Tất cả PO (${esc(all.length)} ảnh)</option>${pos.map(p=>`<option ${p===f?'selected':''}>${p}</option>`).join('')}</select></div>
-    <div class="photo-grid">${list.map(p=>`<div class="ph-card"><img src="${thumbUrl(p.url)}" loading="lazy" onclick="viewPhoto('${esc(p.url)}')">
+    <div class="photo-grid">${list.map(p=>`<div class="ph-card"><img src="${thumbUrl(p.url)}" loading="lazy" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)">
       <div class="ph-cap"><b>${esc(p.poId)}</b> · ${esc(p.label)}<br><span>${esc(p.src)} · ${fmtDate(p.at)}</span></div></div>`).join('')}</div>`);
 };
 
@@ -2238,7 +2254,7 @@ function sel(id,p,v,opts,ro,re=1){
 function etxt(id,p,v,ro,cls=''){
   if(ro) return `<div class="df-pre ${cls}">${esc(v||'')}</div>`;
   const rows=Math.max(1,String(v||'').split('\n').reduce((a,l)=>a+Math.ceil((l.length||1)/110),0));
-  return `<textarea class="form-textarea df-in df-etxt ${cls}" rows="${rows}" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'" onchange="dfSet('${id}','${p}',this.value)">${esc(v||'')}</textarea>`;
+  return `<textarea class="form-textarea df-in df-etxt ${cls}" rows="${rows}" oninput="autoGrow(this)" onchange="dfSet('${id}','${p}',this.value)">${esc(v||'')}</textarea>`;
 }
 function txt(id,p,v,ro,ph=''){
   if(ro) return `<div class="df-val df-pre">${V(v)}</div>`;
@@ -2343,7 +2359,7 @@ function plyHtml(ins,ro){
   PLY_SECS.forEach(([s,t])=>{h+=secH(t);I.forEach((it,k)=>{if(it.sec!==s)return;const face=it.face?` ${H[it.face]||''}`:'';h+=itemCard(ins,k,ro,{label:it.face?it.label.replace(/ (正面|背面)/,face+' $1'):it.label,no:k+1});});});
   h+=secH('IV. DEFECTS 缺陷');
   const dl=`<datalist id="tc-def">${TC_DEFECTS.map(d=>`<option value="${esc(d[0])}">`).join('')}</datalist>`;
-  h+=tbl(['#','Defect / Lỗi (TC-VHGLF)','Severity','Q.ty (pcs)','Ảnh',ro?'':''],(D.defects||[]).map((d,k)=>`<tr><td>${k+1}</td><td>${ro?esc(d.d):`<input class="form-input df-in" list="tc-def" value="${esc(d.d||'')}" onchange="dfSet('${id}','doc.defects.${k}.d',this.value);var m=TC_DEFECTS.find(x=>x[0]===this.value);if(m)dfSet('${id}','doc.defects.${k}.sev',m[1],1)">`}</td><td>${sel(id,`doc.defects.${k}.sev`,d.sev,[['critical','Critical'],['major','Major'],['minor','Minor']],ro)}</td><td>${inp(id,`doc.defects.${k}.qty`,d.qty,ro,{w:'70px',re:1})}</td><td>${phBlock(id,`doc.defects.${k}.photos`,d.photos,ro)}</td><td>${ro?'':`<button type="button" class="btn btn-outline btn-sm" onclick="dfDel('${id}','doc.defects',${k})">✕</button>`}</td></tr>`).join('')||`<tr><td colspan="6" class="df-empty">Không có lỗi ghi nhận</td></tr>`)+(ro?'':dl+`<button type="button" class="btn btn-outline btn-sm" onclick="dfAdd('${id}','doc.defects','{&quot;d&quot;:&quot;&quot;,&quot;sev&quot;:&quot;major&quot;,&quot;qty&quot;:1,&quot;photos&quot;:[]}')">+ Thêm lỗi</button> <span class="df-hint">Phân loại lỗi theo TC-VHGLF: Cr (1–8) / S (9–17). AQL G-II · S 2.5 / M 4.0</span>`);
+  h+=tbl(['#','Defect / Lỗi (TC-VHGLF)','Severity','Q.ty (pcs)','Ảnh',ro?'':''],(D.defects||[]).map((d,k)=>`<tr><td>${k+1}</td><td>${ro?esc(d.d):`<input class="form-input df-in" list="tc-def" value="${esc(d.d||'')}" onchange="dfSetDefect('${id}','${k}',this.value)">`}</td><td>${sel(id,`doc.defects.${k}.sev`,d.sev,[['critical','Critical'],['major','Major'],['minor','Minor']],ro)}</td><td>${inp(id,`doc.defects.${k}.qty`,d.qty,ro,{w:'70px',re:1})}</td><td>${phBlock(id,`doc.defects.${k}.photos`,d.photos,ro)}</td><td>${ro?'':`<button type="button" class="btn btn-outline btn-sm" onclick="dfDel('${id}','doc.defects',${k})">✕</button>`}</td></tr>`).join('')||`<tr><td colspan="6" class="df-empty">Không có lỗi ghi nhận</td></tr>`)+(ro?'':dl+`<button type="button" class="btn btn-outline btn-sm" onclick="dfAdd('${id}','doc.defects','{&quot;d&quot;:&quot;&quot;,&quot;sev&quot;:&quot;major&quot;,&quot;qty&quot;:1,&quot;photos&quot;:[]}')">+ Thêm lỗi</button> <span class="df-hint">Phân loại lỗi theo TC-VHGLF: Cr (1–8) / S (9–17). AQL G-II · S 2.5 / M 4.0</span>`);
   const s=sev=>(D.defects||[]).filter(x=>x.sev===sev).reduce((a,x)=>a+(+x.qty||0),0);
   h+=tbl(['No.#','Item#','Description','Item# Code','Q.ty Order','Q.ty Inspection','Critical 严重','Major','Minor','Q.ty Reject'],`<tr><td>PO ${esc(H.poNumber)}</td><td>PLYWOOD</td><td>${esc(H.product)}</td><td>${esc(H.itemNo)}</td><td>${V(H.qty)}</td><td>${V(H.sampling)}</td><td>${s('critical')}</td><td>${s('major')}</td><td>${s('minor')}</td><td>${inp(id,'doc.rej',D.rej,ro,{w:'60px'})}</td></tr>`);
   const st=k=>{const it=I.find(x=>x.id===k)||{};return ({pass:'PASS',fail:'FAIL',pending:'PENDING'})[it.result]||'—';};
@@ -2395,7 +2411,7 @@ function dirHtml(ins,ro){
   h+=kv([[['FACTORY (NHÀ MÁY)',f('factory')],['DATE (NGÀY)',f('date')]],[['CUSTOMER (KHÁCH HÀNG)',f('customer')],['COLOR CODE / Mã màu',f('color')]],[['FINISHING SUPPLIERS',f('supplier')],['Collection Range',f('collection')]],[['REPORTED BY',f('reportedBy')],['REVIEW / APPROVED BY',f('approvedBy')]]]);
   h+=dirRowsTbl(ins,ro,'doc.rows',DIR_COLS);
   h+=secH('CONTROL PLAN ON PROCESS');
-  h+=tbl(['Stage – Công đoạn','Inspection Point – Mục cần kiểm','Criteria / Tiêu chuẩn','Sampling Plan / SL kiểm','Kết quả','Ghi chú / Ảnh'],DIR_CP.map((c,k)=>{const it=ins.checklistItems[k];return `<tr class="cp-row ${it.result==='fail'?'row-fail':''}" onclick="if(!event.target.closest('input,button,select,textarea,label,a,img'))this.classList.toggle('open')"><td class="cp-st"><b>${esc(c.st)}</b><i class="cp-ex" aria-hidden="true"></i></td><td class="cp-d">${esc(c.pts)}</td><td class="cp-d">${esc(c.crit)}</td><td class="cp-d">${esc(c.smp)}</td><td class="cp-res">${ppf(id,`checklistItems.${k}.result`,it.result,ro,'DIR')}${it.result==='fail'&&!ro?`<div style="margin-top:6px">${sevSel(id,'checklistItems.'+k,it.severity)}<button type="button" class="btn btn-warn btn-sm" style="margin-top:4px" onclick="createNCRFromItem('${id}',${k})">+ Tạo NCR</button></div>`:''}</td><td>${inp(id,`checklistItems.${k}.note`,it.note,ro,{ph:'Ghi chú'})}${phBlock(id,`checklistItems.${k}.photos`,it.photos,ro,'📷')}</td></tr>`;}).join(''));
+  h+=tbl(['Stage – Công đoạn','Inspection Point – Mục cần kiểm','Criteria / Tiêu chuẩn','Sampling Plan / SL kiểm','Kết quả','Ghi chú / Ảnh'],DIR_CP.map((c,k)=>{const it=ins.checklistItems[k];return `<tr class="cp-row ${it.result==='fail'?'row-fail':''}" onclick="toggleRowOpen(event,this)"><td class="cp-st"><b>${esc(c.st)}</b><i class="cp-ex" aria-hidden="true"></i></td><td class="cp-d">${esc(c.pts)}</td><td class="cp-d">${esc(c.crit)}</td><td class="cp-d">${esc(c.smp)}</td><td class="cp-res">${ppf(id,`checklistItems.${k}.result`,it.result,ro,'DIR')}${it.result==='fail'&&!ro?`<div style="margin-top:6px">${sevSel(id,'checklistItems.'+k,it.severity)}<button type="button" class="btn btn-warn btn-sm" style="margin-top:4px" onclick="createNCRFromItem('${id}',${k})">+ Tạo NCR</button></div>`:''}</td><td>${inp(id,`checklistItems.${k}.note`,it.note,ro,{ph:'Ghi chú'})}${phBlock(id,`checklistItems.${k}.photos`,it.photos,ro,'📷')}</td></tr>`;}).join(''));
   h+=kv([[['Material used',inp(id,'doc.material',D.material,ro)]]]);
   {let g='';DIR_SECTIONS.forEach(([k,t])=>{const s=(D.sec||{})[k]||{};if(ro&&!(s.photos||[]).length&&!s.cap)return;const n=(s.photos||[]).length;g+=`<div class="dsl-i"><div class="dsl-t">${t}${n?`<span class="df-shot-n">${n} ảnh</span>`:''}</div><div class="df-shot-r">${inp(id,`doc.sec.${k}.cap`,s.cap,ro,{ph:'PO / mã hàng'})}${ro?'':`<button type="button" class="df-cam" aria-label="Thêm ảnh" onclick="dfPhoto('${id}','doc.sec.${k}.photos')"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>`}</div>${n?thumbsHtml(s.photos,ro?null:j=>`dfDelPhoto('${id}','doc.sec.${k}.photos',${j})`):''}</div>`;});if(g)h+=`<div class="dsl">${g}</div>`;}
   h+=secH('PICTURES OF DEFECTS FOUND DURING THE INSPECTION');
@@ -2427,7 +2443,7 @@ function pigHtml(ins,ro){
     }
   });
   h+=secH('VI. APPENDIX – KCMA TEST REQUIREMENTS (Paint Supplier to Perform)');
-  h+=tbl(['Stt','Test criteria / Tiêu chí','Test method / Phương pháp','Requirements / Yêu cầu','Result / Kết quả','Ghi chú'],KCMA.map((c,k)=>{const r=D.kcma[k]||{};return `<tr class="km-row ${r.r==='F'?'row-fail':r.r==='P'?'row-ok':''}"><td class="km-n">${k+1}</td><td class="km-t"><b>${esc(c[0])}</b></td><td class="km-m" data-q="${esc(c[2])}">${esc(c[1])}</td><td class="km-q">${esc(c[2])}</td><td class="km-r">${ro?`<span class="df-res ${r.r==='P'?'pass':r.r==='F'?'fail':'none'}">${r.r==='P'?'Pass':r.r==='F'?'Fail':'—'}</span>`:`<div class="ppf km-seg">${[['P','Pass','pass'],['F','Fail','fail']].map(([v,l,c])=>`<button type="button" class="ppf-b ${c} ${r.r===v?'on':''}" onclick="dfSet('${id}','doc.kcma.${k}.r',${r.r===v?"''":`'${v}'`},1)">${l}</button>`).join('')}</div>`}</td><td class="km-x">${inp(id,`doc.kcma.${k}.note`,r.note,ro,{ph:'Ghi chú'})}</td></tr>`;}).join(''));
+  h+=tbl(['Stt','Test criteria / Tiêu chí','Test method / Phương pháp','Requirements / Yêu cầu','Result / Kết quả','Ghi chú'],KCMA.map((c,k)=>{const r=D.kcma[k]||{};return `<tr class="km-row ${r.r==='F'?'row-fail':r.r==='P'?'row-ok':''}"><td class="km-n">${k+1}</td><td class="km-t"><b>${esc(c[0])}</b></td><td class="km-m" data-q="${esc(c[2])}">${esc(c[1])}</td><td class="km-q">${esc(c[2])}</td><td class="km-r">${ro?`<span class="df-res ${r.r==='P'?'pass':r.r==='F'?'fail':'none'}">${r.r==='P'?'Pass':r.r==='F'?'Fail':'—'}</span>`:`<div class="ppf km-seg">${[['P','Pass','pass'],['F','Fail','fail']].map(([v,l,c])=>`<button type="button" class="ppf-b ${c} ${r.r===v?'on':''}" onclick="dfSet('${id}','doc.kcma.${k}.r','${r.r===v?'':esc(v)}',1)">${l}</button>`).join('')}</div>`}</td><td class="km-x">${inp(id,`doc.kcma.${k}.note`,r.note,ro,{ph:'Ghi chú'})}</td></tr>`;}).join(''));
   h+=kv([[['Sample approval / Ký mẫu (pcs)',inp(id,'doc.approval.qty',D.approval.qty,ro,{w:'70px'})],['Đã ký mẫu',ro?(D.approval.signed?'✔ Đã ký':'Chưa'):`<input type="checkbox" ${D.approval.signed?'checked':''} onchange="dfSet('${id}','doc.approval.signed',this.checked)">`]]]);
   h+=`<div class="df-hint">Sau khi tất cả các yêu cầu đều ĐẠT thì thông tin cho Fabuwood.</div><div class="df-lbl">Ghi chú</div>${txt(id,'doc.note',D.note,ro)}`;
   return h+conclHtml(ins,ro);
@@ -2460,7 +2476,7 @@ function poInfoBlock(ins){
     <tbody>${L.map((l,k)=>`<tr><td>${k+1}</td><td class="pi-code">${esc(l.code)}</td><td>${esc(l.name)}</td><td class="pi-q">${(+l.qty).toLocaleString('vi-VN')} <span>${esc(l.unit||'')}</span></td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px">Chưa có PO line</td></tr>'}</tbody>
     ${L.length>1?`<tfoot><tr><td colspan="3">Tổng</td><td class="pi-q">${tot.toLocaleString('vi-VN')} <span>${unit.length===1?esc(unit[0]):''}</span></td></tr></tfoot>`:''}</table>`;}).join('<hr style="border:0;border-top:1px solid var(--line);margin:14px 0">');
   const n=ids.reduce((a,pid)=>a+((getPO(pid)||{}).lines||[]).length,0);
-  return `<details class="card pi-card" id="po-info" ${open?'open':''} ontoggle="try{localStorage.setItem('vhg-poinfo-open',this.open?'1':'0')}catch(e){}">
+  return `<details class="card pi-card" id="po-info" ${open?'open':''} ontoggle="rememberOpen(this,'vhg-poinfo-open')">
     <summary class="pi-sum">Thông tin PO · ${ids.map(esc).join(', ')} <span>${n} PO line</span></summary>
     <div class="pi-body">${body}</div></details>`;
 }
@@ -2517,8 +2533,8 @@ window.printReport=function(insId){
   <td style="text-align:right"><div class="rt">${esc(t.title)}</div><div>Số hiệu: <b>${esc(t.doc)}</b></div><div>Lần ban hành: 01</div><div>Phiếu: ${esc(ins.id)} · PO ${esc(ins.poId)}</div></td></tr></table>
   <div class="df-root df-ro df-print">${docHtml(ins,true).replace(/^<div class="df-head">[\s\S]*?<\/div><\/div><\/div>/,'')}</div>
   <table class="sig"><tr><td>QC Inspector<br><br><br>${esc(u.name)}</td><td>QA Lead / Trưởng QA-QC<br><br><br>${ins.status==='approved'?'Mr. Tín':''}</td><td>Factory / Nhà máy<br><br><br>&nbsp;</td></tr></table>
-  <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`;
-  const w=window.open('','_blank');w.document.write(html);w.document.close();
+  </body></html>`;
+  const w=window.open('','_blank');w.document.write(html);w.document.close();printWhenReady(w,300);
 };
 
 // ── styles ──
@@ -2728,17 +2744,17 @@ function vJob(id){const ins=gi(id);if(!ins)return vMissing();
  <div class="m-prog" role="progressbar" aria-valuenow="${esc(p.n)}" aria-valuemax="${esc(p.t)}"><i style="width:${p.t?p.n/p.t*100:0}%"></i></div></div></div>
  ${ins.status==='rejected'&&ins.rejectReason?`<div class="m-bar red" style="margin-top:12px">${I('alert')}<span><b>Lead trả lại:</b> ${esc(ins.rejectReason)}</span></div>`:''}
  ${items(ins).map((it,k)=>ci(ins,it,k)).join('')}</main>
- <div class="m-foot"><button class="m-btn pri" onclick="location.hash='#m/job/${id}/review'">Xem lại & nộp</button></div>`}
+ <div class="m-foot"><button class="m-btn pri" onclick="goHash('#m/job/${id}/review')">Xem lại & nộp</button></div>`}
 function ci(ins,it,k){const kd=kindOf(it),id=ins.id;
  const b=(v,c,l,ic)=>`<button class="${c}" aria-pressed="${it.result===v}" onclick="mSetR('${id}',${k},'${v}')">${ic?I(ic):''}${l}</button>`;
  const need=it.result==='fail'&&!failOK(it);
  let inp='';
  if(kd==='num')inp=`<div class="m-num"><input class="m-inp" inputmode="decimal" aria-label="${esc(it.label)}" placeholder="Nhập số đo" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
  if(kd==='text')inp=`<div class="m-num"><input class="m-inp" aria-label="${esc(it.label)}" placeholder="Nhập kết quả" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
- if(kd==='sel')inp=`<div class="m-chips" style="margin-bottom:10px">${(it.vals||[]).map(v=>`<button class="m-chip" aria-pressed="${it.value===v}" onclick="mSetV('${id}',${k},'${v}')">${v}</button>`).join('')}</div>`;
+ if(kd==='sel')inp=`<div class="m-chips" style="margin-bottom:10px">${(it.vals||[]).map(v=>`<button class="m-chip" aria-pressed="${it.value===v}" data-v="${esc(v)}" onclick="mSetV('${esc(id)}',${k},this.dataset.v)">${esc(v)}</button>`).join('')}</div>`;
  return `<section class="m-ci ${it.result==='fail'?'fail':''}" id="m-ci-${k}"><h3 class="h"><small>${k+1}</small><span>${esc(it.label)}</span></h3>${it.spec?`<p class="s">${esc(it.spec)}</p>`:'<div style="height:8px"></div>'}
  ${inp}<div class="m-pf">${b('pass','p','Đạt','check')}${b('fail','f','Lỗi','x')}${b('na','na','N/A')}</div>
- ${it.result==='fail'?`<button class="m-defect ${need?'need':''}" onclick="location.hash='#m/job/${id}/defect/${k}'"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="t">${need?'Thêm ảnh, mô tả và mức độ lỗi':`${esc(it.failDesc)} · ${SEV[it.severity]} · ${esc(it.photos.length)} ảnh`}</span>${I('pencil')}</button>`:''}</section>`}
+ ${it.result==='fail'?`<button class="m-defect ${need?'need':''}" onclick="goHash('#m/job/${id}/defect/${k}')"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="t">${need?'Thêm ảnh, mô tả và mức độ lỗi':`${esc(it.failDesc)} · ${SEV[it.severity]} · ${esc(it.photos.length)} ảnh`}</span>${I('pencil')}</button>`:''}</section>`}
 
 function keep(fn){const j=document.getElementById('m-job'),s=j?j.scrollTop:0,sh=document.querySelector('.m-sheet'),ss=sh?sh.scrollTop:0;fn&&fn();mRender();const j2=document.getElementById('m-job');if(j2)j2.scrollTop=s;const sh2=document.querySelector('.m-sheet');if(sh2)sh2.scrollTop=ss}
 window.mSetR=(id,k,v)=>{const ins=gi(id),it=items(ins)[k];it.result=it.result===v?null:v;if(it.result!=='fail')it.severity=null;else it.severity=it.severity||'major';saveDB();
@@ -2783,7 +2799,7 @@ function vReview(id){const ins=gi(id);if(!ins)return vMissing();
  <div class="m-pad"><p style="font-weight:600;font-size:18px;line-height:24px;margin:0">${esc(ins.poId)} · ${esc(po.product)}</p><p class="m-sub">${typeCode(ins.type)} · ${esc(typeName(ins.type))} · ${esc(po.factory)}</p>
  ${ro?`<div style="margin-top:8px"><span class="m-badge ${STAT[ins.status][1]}">${STAT[ins.status][0]}</span></div>`:''}</div>
  <div class="m-sum"><div><b style="color:var(--green)">${esc(L.filter(i=>i.result==='pass').length)}</b><span>Đạt</span></div><div><b style="color:var(--red)">${esc(p.f)}</b><span>Lỗi</span></div><div><b>${esc(L.filter(i=>i.result==='na').length)}</b><span>N/A</span></div></div>
- ${!ro&&miss.length?`<h2 class="m-sec danger"><span>Chưa kiểm</span><span>${esc(miss.length)}</span></h2><div class="m-group">${miss.map(([it,k])=>`<a class="m-gi" href="#m/job/${id}" onclick="setTimeout(()=>document.getElementById('m-ci-${k}')?.scrollIntoView({block:'center'}),60)"><span class="k">${esc(it.label)}</span>${I('right')}</a>`).join('')}</div>`:''}
+ ${!ro&&miss.length?`<h2 class="m-sec danger"><span>Chưa kiểm</span><span>${esc(miss.length)}</span></h2><div class="m-group">${miss.map(([it,k])=>`<a class="m-gi" href="#m/job/${id}" onclick="scrollToSoon('m-ci-${k}')"><span class="k">${esc(it.label)}</span>${I('right')}</a>`).join('')}</div>`:''}
  ${!ro&&bad.length?`<h2 class="m-sec danger"><span>Lỗi thiếu ảnh / mô tả</span><span>${esc(bad.length)}</span></h2><div class="m-group">${bad.map(([it,k])=>`<a class="m-gi" href="#m/job/${id}/defect/${k}"><span class="k">${esc(it.label)}</span>${I('right')}</a>`).join('')}</div>`:''}
  ${p.f?`<h2 class="m-sec"><span>Lỗi đã ghi</span><span>${esc(p.f)}</span></h2><div class="m-group">${L.map((it,k)=>[it,k]).filter(([it])=>it.result==='fail').map(([it,k])=>`<a class="m-gi" href="#m/job/${id}/defect/${k}"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="k"><b style="font-size:15px">${esc(it.failDesc||'Chưa mô tả')}</b><span class="m-sub" style="display:block">${esc(it.label)}${it.severity?' · '+SEV[it.severity]:''}</span></span>${I('right')}</a>`).join('')}</div>`:''}
  ${hasCon?`<h2 class="m-sec ${!ro&&needC?'danger':''}"><span>Kết luận</span></h2><div class="m-pad"><div class="m-chips">${Object.entries(CONCL).map(([k,l])=>`<button class="m-chip" ${ro?'disabled':''} aria-pressed="${ins.doc.conclusion===k}" onclick="mConcl('${id}','${k}')">${l}</button>`).join('')}</div></div>`:''}

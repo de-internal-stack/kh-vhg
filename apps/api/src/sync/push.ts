@@ -4,10 +4,29 @@ import { prisma, type Tx } from '../db.js';
 import type { AuthUser } from '../auth/session.js';
 import { audit } from '../audit.js';
 import { COLLECTIONS, ID_RE, columnValue, isWritable, type Writable } from './collections.js';
-import { RuleError, assertNoInlineBinary, authorizeMutation } from './rules.js';
+import { RuleError, assertNoInlineBinary, assertSafeUrls, authorizeMutation } from './rules.js';
 import { canViewEntity } from '../attachments/access.js';
+import { canViewRecord } from './pull.js';
 
 const isOpsUser = (u: AuthUser) => u.role === 'admin' || u.role === 'lead';
+
+const NOTIF_REF: Record<string, string> = { insp: 'inspections', ncr: 'ncrs' };
+/**
+ * VULN-06: a QC/Merchandiser may only notify people about a record that both sender and recipient
+ * can see (prototype: notify(inspTargets/ncrTargets, …)). Prevents spoofed notices to arbitrary users.
+ * Lead/Admin notifications (assignments, ship exceptions, …) are unrestricted.
+ */
+async function assertNotificationAllowed(tx: Tx, user: AuthUser, after: Record<string, unknown>) {
+  if (isOpsUser(user)) return;
+  if (typeof after.text !== 'string' || after.text.length > 500) throw new RuleError('invalid', 'Nội dung thông báo không hợp lệ');
+  const ref = after.ref as { kind?: unknown; id?: unknown } | undefined;
+  const coll = NOTIF_REF[String(ref?.kind)];
+  if (!coll || typeof ref?.id !== 'string') throw new RuleError('forbidden', 'Thông báo phải gắn với phiếu/NCR');
+  if (!(await canViewRecord(tx, user, coll, ref.id))) throw new RuleError('forbidden', 'Bạn không có quyền với bản ghi được thông báo');
+  const to = await tx.user.findUnique({ where: { id: String(after.to) }, select: { id: true, role: true, active: true } });
+  if (!to?.active) throw new RuleError('invalid', 'Người nhận không tồn tại');
+  if (!(await canViewRecord(tx, { ...user, id: to.id, role: to.role }, coll, ref.id))) throw new RuleError('forbidden', 'Người nhận không liên quan đến bản ghi này');
+}
 
 /**
  * Photos newly referenced by a record must belong to that record or to a record the user may see.
@@ -99,9 +118,22 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
   return prisma.$transaction(async (tx) => {
     // Idempotency: a retried mutation returns the original outcome.
     const done = await tx.processedMutation.findUnique({ where: { mutationId: m.mutationId } });
-    if (done) return done.result as unknown as MutationResult;
+    if (done) {
+      // A mutationId belongs to the user who first sent it; never replay someone else's outcome.
+      if (done.userId !== user.id) return { mutationId: m.mutationId, status: 'rejected', code: 'invalid', message: 'mutationId đã được sử dụng' } as MutationResult;
+      return done.result as unknown as MutationResult;
+    }
 
     const cur = await lockRow(tx, def.table, m.id);
+    // Scope check BEFORE any answer that could carry server data (conflict payloads, stored conflicts).
+    // Existing rows (live or deleted) outside the user's visible scope are indistinguishable from
+    // "forbidden" — no payload, no stored conflict.
+    if (cur && !(await canViewRecord(tx, user, coll, m.id))) {
+      await audit({ userId: user.id, action: 'sync.rejected', entityType: coll, entityId: m.id, detail: { code: 'forbidden', reason: 'out_of_scope', op: m.op }, ip }, tx);
+      const r: MutationResult = { mutationId: m.mutationId, status: 'rejected', code: 'forbidden', message: 'Bạn không có quyền thực hiện thao tác này' };
+      await tx.processedMutation.create({ data: { mutationId: m.mutationId, userId: user.id, result: r as unknown as Prisma.InputJsonValue } });
+      return r;
+    }
     const curPayload = cur && !cur.deleted_at ? cur.payload : null;
     const fv = { ...(cur?.field_versions ?? {}) };
     const fields = m.fields ?? Object.keys(m.data ?? {});
@@ -157,7 +189,9 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
       authorizeMutation({ user, collection: coll, op: m.op, before: curPayload, after, changed });
       if (after) {
         await assertAttachmentRefs(tx, user, coll, m.id, curPayload, after);
+        if (coll === 'notifications' && !curPayload) await assertNotificationAllowed(tx, user, after);
         assertNoInlineBinary(after);
+        assertSafeUrls(after);
         for (const c of def.columns) if (c.required && columnValue(c, after) == null) throw new RuleError('invalid', `Thiếu trường bắt buộc: ${c.column}`);
       }
     } catch (e) {

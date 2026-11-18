@@ -40,6 +40,20 @@ const SEVERITY = ['critical', 'major', 'minor'];
 const isOps = (u: AuthUser) => u.role === 'admin' || u.role === 'lead';
 const onlyFields = (changed: string[], allowed: string[]) => changed.every((f) => allowed.includes(f));
 
+/**
+ * Follower list edits by non-ops users (prototype: toggleFollow / addFollower).
+ * Anyone who can see the record may follow it or add other people; only Lead/Admin may remove
+ * someone else. (Visibility of the record itself is enforced in push.ts before rules run.)
+ */
+function assertFollowersChange(user: AuthUser, before: P | null, after: P) {
+  const list = (v: unknown) => (Array.isArray(v) ? v : []);
+  const b = list(before?.followers), a = list(after.followers);
+  if (!a.every((x) => typeof x === 'string' && /^[A-Za-z0-9._-]{1,80}$/.test(x))) throw invalid('Danh sách người theo dõi không hợp lệ');
+  if (a.length > 200) throw invalid('Quá nhiều người theo dõi');
+  const removed = b.filter((x) => !a.includes(x));
+  if (removed.some((x) => x !== user.id)) throw deny('Chỉ Lead/Admin được bỏ người khác khỏi danh sách theo dõi');
+}
+
 function historyAppendOnly(before: P | null, after: P | null) {
   const b = Array.isArray(before?.history) ? (before!.history as unknown[]) : [];
   const a = Array.isArray(after?.history) ? (after!.history as unknown[]) : [];
@@ -74,6 +88,7 @@ function checkInspection(ctx: MutationCtx) {
   }
   if (!historyAppendOnly(before, a) && user.role !== 'admin') throw invalid('Lịch sử phiếu chỉ được bổ sung, không được sửa');
   if (isOps(user)) return;
+  if (changed.includes('followers')) assertFollowersChange(user, before, a);
 
   if (user.role === 'qc' && before.assignedTo === user.id) {
     const locked = ['assignedTo', 'createdBy', 'type', 'poId', 'pos', 'dueDate', 'approvedAt', 'rejectReason', 'createdAt'];
@@ -99,6 +114,7 @@ function checkNcr(ctx: MutationCtx) {
   if (!NCR_STATUS.includes(String(a.status ?? 'open'))) throw invalid('Trạng thái NCR không hợp lệ');
   if (a.severity != null && !SEVERITY.includes(String(a.severity))) throw invalid('Mức độ NCR không hợp lệ');
   if (isOps(user)) return;
+  if (changed.includes('followers')) assertFollowersChange(user, before, a);
   if (!before) {
     if (user.role !== 'qc') throw deny();
     if (a.createdBy !== user.id) throw deny('NCR phải do chính bạn tạo');
@@ -148,6 +164,23 @@ export function authorizeMutation(ctx: MutationCtx) {
     case 'loads': return checkLoad(ctx);
     case 'notifications': return checkNotification(ctx);
   }
+}
+
+const SAFE_FILE_URL = /^\/files\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(full|thumb)$/;
+/**
+ * Every `url` property inside a synced record is a photo reference and must be exactly
+ * /files/<uuid>/(full|thumb) — blocks javascript:/quote-breakout payloads at the source (VULN-02).
+ */
+export function assertSafeUrls(payload: unknown) {
+  const walk = (v: unknown, depth: number): void => {
+    if (depth > 12 || v === null || typeof v !== 'object') return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+      if (k === 'url' && x !== null && x !== '' && !(typeof x === 'string' && SAFE_FILE_URL.test(x))) throw invalid('Đường dẫn ảnh không hợp lệ');
+      walk(x, depth + 1);
+    }
+  };
+  walk(payload, 0);
 }
 
 /** Reject inline binary data: images must go through the attachment pipeline. */

@@ -2,6 +2,11 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { freshApp, loginAs, call, pullAll, type Session } from './setup.js';
 import { mapPayload } from '../src/webhooks/po-mapper.js';
+import { existsSync } from 'node:fs';
+
+// Real Base Service payloads contain customer data (bank accounts, tax codes, names) and are NOT committed.
+// Put them in apps/api/test/ locally to run these tests; they are skipped otherwise.
+const hasFixture = (f: string) => existsSync(new globalThis.URL(`./${f}`, import.meta.url));
 
 const URL = '/api/v1/webhooks/base-service/po';
 const TOKEN = 'test-webhook-secret-0123456789';
@@ -40,11 +45,27 @@ describe('Base Service PO webhook', () => {
     expect((po.lines as unknown[]).length).toBe(2);
   });
 
-  it('accepts Bearer / ?token=, arrays and {data:[...]} wrappers', async () => {
+  it('accepts Bearer, arrays and {data:[...]} wrappers; rejects ?token= (VULN-10: secrets in URLs leak to logs)', async () => {
     let r = await hook({ data: [{ poNo: 'PO-60002', product: 'Door', lines: [] }, { poNo: 'PO-60003', product: 'Frame' }] }, { authorization: `Bearer ${TOKEN}` });
     expect(r.json().pos).toEqual(['PO-60002', 'PO-60003']);
     r = await hook([{ po: '60004', title: 'Cabinet' }], {}, `${URL}?token=${TOKEN}`);
+    expect(r.statusCode).toBe(401);
+    r = await hook([{ po: '60004', title: 'Cabinet' }]);
     expect(r.json().pos).toEqual(['PO-60004']);
+  });
+
+  it('HMAC signature: valid → 200; wrong body, wrong secret or stale timestamp → 401', async () => {
+    const { createHmac } = await import('node:crypto');
+    const signed = (body: string, ts = Math.floor(Date.now() / 1000), secret = TOKEN, sentBody = body) =>
+      app.inject({ method: 'POST', url: URL, payload: sentBody, headers: {
+        'content-type': 'application/json', 'x-webhook-timestamp': String(ts),
+        'x-webhook-signature': 'sha256=' + createHmac('sha256', secret).update(`${ts}.${body}`).digest('hex'),
+      } });
+    const body = JSON.stringify({ po_number: '60090', product: 'Signed' });
+    expect((await signed(body)).statusCode).toBe(200);
+    expect((await signed(body, undefined, undefined, body.replace('Signed', 'Tampered'))).statusCode).toBe(401);
+    expect((await signed(body, undefined, 'another-secret-0123456789-xx')).statusCode).toBe(401);
+    expect((await signed(body, Math.floor(Date.now() / 1000) - 3600)).statusCode).toBe(401);
   });
 
   it('duplicate delivery is a no-op (event id header or identical body)', async () => {
@@ -93,7 +114,7 @@ describe('PO mapper', () => {
 });
 
 describe('Base Service webhook_output payload', () => {
-  it('decodes the real service.base.vn payload into PO-56191 with 2 lines', async () => {
+  it.skipIf(!hasFixture('fixtures-base-po.json'))('decodes the real service.base.vn payload into PO-56191 with 2 lines', async () => {
     const { readFileSync } = await import('node:fs');
     const p = JSON.parse(readFileSync(new globalThis.URL('./fixtures-base-po.json', import.meta.url), 'utf8'));
     const r = mapPayload(p);
@@ -110,7 +131,7 @@ describe('Base Service custom fields', () => {
   beforeAll(async () => { app = await freshApp(); });
   afterAll(async () => { await app.close(); });
 
-  it('keeps every custom field, merges detail tables into lines, and syncs them to clients', async () => {
+  it.skipIf(!hasFixture('fixtures-base-po-2.json'))('keeps every custom field, merges detail tables into lines, and syncs them to clients', async () => {
     const { readFileSync } = await import('node:fs');
     const p = JSON.parse(readFileSync(new globalThis.URL('./fixtures-base-po-2.json', import.meta.url), 'utf8'));
     const r = await app.inject({ method: 'POST', url: '/api/v1/webhooks/base-service/po', headers: { 'x-webhook-token': 'test-webhook-secret-0123456789' }, payload: p });

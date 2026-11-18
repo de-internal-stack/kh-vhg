@@ -13,7 +13,7 @@ export async function confirmLogout(ctx: Ctx, end: (wipe: boolean) => Promise<vo
   if (!pending && !photos) {
     openModal(`<div class="modal-title">Đăng xuất?</div>
       <div class="modal-sub">Mọi dữ liệu đã được đồng bộ lên server.</div>
-      <label class="dz-keep"><input type="checkbox" id="lo-wipe"> Xoá dữ liệu của tôi khỏi thiết bị này (máy dùng chung)</label>
+      <label class="dz-keep"><input type="checkbox" id="lo-wipe" checked> Xoá dữ liệu của tôi khỏi thiết bị này (máy dùng chung)</label>
       <div class="modal-footer"><button class="btn btn-outline" onclick="closeModal()">Huỷ</button><button class="btn btn-primary" id="lo-ok">Đăng xuất</button></div>`);
     document.getElementById('lo-ok')!.onclick = async () => {
       const wipe = (document.getElementById('lo-wipe') as HTMLInputElement).checked;

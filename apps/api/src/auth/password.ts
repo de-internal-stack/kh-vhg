@@ -31,8 +31,34 @@ export async function burnTime(pw: string) {
   await verifyPassword(pw, dummy);
 }
 
-export function passwordPolicyError(pw: string): string | null {
-  if (pw.length < 8) return 'Mật khẩu tối thiểu 8 ký tự';
+/** Frequently used / leaked passwords (lower-cased, compared after removing digits & symbols too). */
+const COMMON = new Set([
+  'password', 'matkhau', 'qwerty', 'qwertyuiop', 'abc123', 'admin', 'administrator', 'welcome', 'letmein', 'iloveyou',
+  'changeme', 'vhgqc', 'vhg', 'vietnam', 'abcd', 'abcdef', 'zxcvbnm', 'asdfgh', 'test', 'demo', 'login', 'user',
+]);
+
+/**
+ * Password policy (VULN-09, OWASP ASVS 2.1): ≥ 10 chars, not trivially guessable, not containing
+ * the username, not a single repeated character or simple sequence. Applies when a password is SET;
+ * existing hashes keep working.
+ */
+export function passwordPolicyError(pw: string, username?: string): string | null {
+  if (pw.length < 10) return 'Mật khẩu tối thiểu 10 ký tự';
   if (pw.length > 200) return 'Mật khẩu quá dài';
+  const low = pw.toLowerCase();
+  if (/^(.)\1+$/.test(pw) || '0123456789012345678901234567890'.includes(pw) || 'abcdefghijklmnopqrstuvwxyz'.includes(low)) return 'Mật khẩu quá đơn giản';
+  // "Admin@12345", "Password123!" …: a common word followed only by digits/symbols.
+  const word = /^([a-z]+)[^a-z]*$/.exec(low)?.[1];
+  if (COMMON.has(low) || (word && COMMON.has(word))) return 'Mật khẩu quá phổ biến — hãy chọn mật khẩu khác';
+  if (username && username.length >= 3 && low.includes(username.toLowerCase())) return 'Mật khẩu không được chứa tên đăng nhập';
+  if (new Set(pw).size < 4) return 'Mật khẩu cần nhiều ký tự khác nhau hơn';
   return null;
+}
+
+/** Account lockout: after LOCK_AFTER consecutive failures, lock 15 min, doubling every further 5 failures (max 24 h). */
+export const LOCK_AFTER = 5;
+export function lockDurationMs(failedLogins: number): number {
+  if (failedLogins < LOCK_AFTER) return 0;
+  const steps = Math.floor((failedLogins - LOCK_AFTER) / LOCK_AFTER);
+  return Math.min(15 * 60_000 * 2 ** steps, 24 * 3600_000);
 }

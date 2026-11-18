@@ -77,6 +77,29 @@ SELECT md5(
   coalesce((SELECT string_agg(id, ',' ORDER BY id) FROM vn), '') || '|' ||
   coalesce((SELECT string_agg(id, ',' ORDER BY id) FROM vl), '')) AS k`;
 
+/**
+ * May `user` see the stored row `coll/id` (live or tombstone)? Same rules as the pull feed.
+ * Used by push so that conflict/idempotency answers never reveal records outside the user's scope.
+ * $1 = user id, $2 = role, $3 = record id.
+ */
+const VISIBLE_SQL: Record<string, string> = {
+  inspections: `SELECT EXISTS (SELECT 1 FROM inspections i WHERE i.id = $3 AND (
+      ($2 = 'qc' AND (i.assigned_to = $1 OR $1 = ANY(i.followers))) OR ($2 = 'mer' AND $1 = ANY(i.followers)))) AS ok`,
+  ncrs: `${SCOPE_SQL} SELECT EXISTS (SELECT 1 FROM ncrs n WHERE n.id = $3 AND (n.id IN (SELECT id FROM vn) OR n.created_by = $1)) AS ok`,
+  capas: `${SCOPE_SQL} SELECT EXISTS (SELECT 1 FROM capas c WHERE c.id = $3 AND c.ncr_id IN (SELECT id FROM vn)) AS ok`,
+  loads: `SELECT EXISTS (SELECT 1 FROM container_loads l WHERE l.id = $3 AND $2 = 'qc' AND l.assigned_to = $1) AS ok`,
+  notifications: `SELECT EXISTS (SELECT 1 FROM notifications t WHERE t.id = $3 AND t.to_user = $1) AS ok`,
+  shipExceptions: `${SCOPE_SQL} SELECT EXISTS (SELECT 1 FROM ship_exceptions s WHERE s.id = $3 AND s.id IN (SELECT id FROM vp)) AS ok`,
+};
+
+export async function canViewRecord(db: Pick<typeof prisma, '$queryRawUnsafe'>, user: AuthUser, collection: string, id: string): Promise<boolean> {
+  if (user.role === 'admin' || user.role === 'lead') return true;
+  const sql = VISIBLE_SQL[collection];
+  if (!sql) return false;
+  const rows = await db.$queryRawUnsafe<{ ok: boolean }[]>(sql, user.id, user.role, id);
+  return !!rows[0]?.ok;
+}
+
 export async function pullChanges(user: AuthUser, cursor: bigint, limit: number) {
   const rows = await prisma.$queryRawUnsafe<
     { collection: string; id: string; version: number; seq: bigint; deleted_at: Date | null; payload: Record<string, unknown> }[]

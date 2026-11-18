@@ -16,6 +16,10 @@ import { pickPhotos, viewPhoto, photoBadge, refreshAttStatus } from './ui/photos
 import { mountSyncChip, openSyncSheet } from './ui/sync-ui';
 import { installSettings } from './ui/settings';
 import { confirmLogout } from './ui/logout';
+import { installInlineHandlers } from './core/inline-handlers';
+
+// Production CSP has no 'unsafe-inline': run the legacy on*="" handlers through the safe interpreter.
+installInlineHandlers();
 
 interface Ctx { local: UserDB; store: Store; sync: SyncEngine; user: auth.User }
 let ctx: Ctx | null = null;
@@ -93,11 +97,23 @@ async function startSession(session: { user: auth.User }, opts: { offline?: bool
   sync.start();
 }
 
+/**
+ * Server photos cached by the service worker (Cache Storage "vhgqc-files-v1") are not per user and
+ * are served without a server round-trip. Drop them whenever the signed-in user ends or changes (VULN-08).
+ * Unsynced photos live in the per-user IndexedDB and are not affected.
+ */
+async function clearFileCache() {
+  try {
+    await caches.delete('vhgqc-files-v1');
+  } catch { /* Cache Storage unavailable */ }
+}
+
 async function endSession(wipe: boolean) {
   const c = ctx;
   if (!c) return;
   c.sync.stop();
   await auth.logoutServer();
+  await clearFileCache();
   ctx = null;
   doLogout();
   if (wipe) await c.local.delete();
@@ -162,6 +178,7 @@ function setupLoginForm(note?: string) {
     try {
       const s = await auth.login(u, p);
       (document.getElementById('login-password') as HTMLInputElement).value = '';
+      await clearFileCache(); // a previous user's session may have ended without a logout
       await startSession(s);
     } catch (e) {
       err.hidden = false;

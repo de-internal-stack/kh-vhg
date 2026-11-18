@@ -7,7 +7,7 @@
 set -eu
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
 cd "$(dirname "$0")/../.."
-. deploy/.env
+set -a; . deploy/.env; set +a   # exported so RCLONE_CONFIG_OFFSITE_* reach the off-site upload
 COMPOSE="docker compose -f deploy/docker-compose.yml --env-file deploy/.env"
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
 DEST="${BACKUP_DIR:-/var/backups/vhgqc}/$STAMP"
@@ -18,7 +18,8 @@ $COMPOSE exec -T postgres pg_dump -U vhgqc -d vhgqc -Fc --no-owner > "$DEST/db.d
 $COMPOSE exec -T postgres pg_dump -U vhgqc -d vhgqc --schema-only > "$DEST/schema.sql"
 
 echo "[$STAMP] 2/3 Object storage copy"
-NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($COMPOSE ps -q api)")
+# The object store sits on the internal "data" network only.
+NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($COMPOSE ps -q s3)")
 docker run --rm --network "$NET" -v "$DEST:/backup" \
   -e RCLONE_CONFIG_SRC_TYPE=s3 -e RCLONE_CONFIG_SRC_PROVIDER=Other \
   -e RCLONE_CONFIG_SRC_ENDPOINT="${S3_ENDPOINT:-http://s3:8333}" \
@@ -30,6 +31,25 @@ cp deploy/docker-compose.yml deploy/Caddyfile "$DEST/"
 ( cd "$DEST" && find objects -type f | wc -l > objects.count && sha256sum db.dump > SHA256SUMS )
 echo "objects: $(cat "$DEST/objects.count")  db: $(du -h "$DEST/db.dump" | cut -f1)"
 
-# Retention
-find "${BACKUP_DIR:-/var/backups/vhgqc}" -mindepth 1 -maxdepth 1 -type d -mtime "+${BACKUP_RETENTION_DAYS:-30}" -exec rm -rf {} +
-echo "[$STAMP] done → $DEST  (copy this folder off the server: rsync/rclone to another site)"
+# Encryption at rest (VULN-11): only the PUBLIC key is on this server — see backup-crypto.sh keygen.
+if [ -n "${BACKUP_PUBLIC_KEY:-}" ]; then
+  echo "[$STAMP] encrypting with $BACKUP_PUBLIC_KEY"
+  sh deploy/scripts/backup-crypto.sh encrypt "$DEST" "$BACKUP_PUBLIC_KEY"
+  OUT="$DEST.tar.gz.enc (+ .key.enc, .mac)"
+else
+  echo "[$STAMP] WARNING: BACKUP_PUBLIC_KEY not set — backup is stored UNENCRYPTED" >&2
+  OUT="$DEST"
+fi
+
+# Off-site copy: BACKUP_OFFSITE_REMOTE=offsite:<bucket>/<path> plus RCLONE_CONFIG_OFFSITE_* in deploy/.env.
+if [ -n "${BACKUP_OFFSITE_REMOTE:-}" ]; then
+  echo "[$STAMP] off-site upload → $BACKUP_OFFSITE_REMOTE"
+  ENVS=$(env | grep '^RCLONE_CONFIG_OFFSITE_' | cut -d= -f1 | sed 's/^/-e /')
+  # shellcheck disable=SC2086
+  docker run --rm $ENVS -v "${BACKUP_DIR:-/var/backups/vhgqc}:/src:ro" rclone/rclone:1.68.2 \
+    copy /src "$BACKUP_OFFSITE_REMOTE" --include "$STAMP*" --include "$STAMP/**"
+fi
+
+# Retention (folders and encrypted files)
+find "${BACKUP_DIR:-/var/backups/vhgqc}" -mindepth 1 -maxdepth 1 -mtime "+${BACKUP_RETENTION_DAYS:-30}" -exec rm -rf {} +
+echo "[$STAMP] done → $OUT"

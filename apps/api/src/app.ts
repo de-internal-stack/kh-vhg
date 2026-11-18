@@ -24,6 +24,12 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
     logger: cfg.NODE_ENV === 'test' ? false : {
       level: cfg.LOG_LEVEL,
       redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+      serializers: {
+        // Never log secrets passed in a query string (e.g. a misconfigured webhook sender using ?token=).
+        req: (req: { method: string; url: string; hostname?: string; ip?: string }) => ({
+          method: req.method, url: req.url.replace(/([?&](?:token|secret|key|signature|password)=)[^&]*/gi, '$1[REDACTED]'), hostname: req.hostname, remoteAddress: req.ip,
+        }),
+      },
     },
     trustProxy: cfg.TRUST_PROXY,
     bodyLimit: 1024 * 1024,
@@ -44,7 +50,8 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
       security: [{ cookieAuth: [] }],
     },
   });
-  await app.register(swaggerUi, { routePrefix: '/api/docs' });
+  // API docs reveal the full attack surface: never served in production unless explicitly enabled.
+  if (cfg.NODE_ENV !== 'production' || cfg.API_DOCS) await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
   // ── auth context + CSRF guard ──
   app.addHook('onRequest', async (req) => {
@@ -73,7 +80,7 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
     return reply.code(500).send({ error: { code: 'internal', message: 'Lỗi máy chủ, vui lòng thử lại', requestId: req.id } });
   });
 
-  app.get('/api/health', { schema: { tags: ['system'] } }, async (_req, reply) => {
+  app.get('/api/health', { schema: { tags: ['system'] } }, async (req, reply) => {
     let db = false;
     try {
       await prisma.$queryRaw`SELECT 1`;
@@ -82,6 +89,9 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
     const st = await storage.ping();
     const ok = db && st;
     reply.code(ok ? 200 : 503);
+    // Infrastructure details only for the in-container healthcheck (raw socket, not X-Forwarded-For) or outside production.
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+    if (cfg.NODE_ENV === 'production' && !local) return { status: ok ? 'ok' : 'degraded' };
     return { status: ok ? 'ok' : 'degraded', db, storage: st, storageDriver: storage.driver, time: new Date().toISOString() };
   });
 

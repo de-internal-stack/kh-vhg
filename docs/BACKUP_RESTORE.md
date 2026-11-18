@@ -31,3 +31,13 @@ Script dừng API, tạo lại DB từ dump, đồng bộ ảnh về bucket, kh�
 
 ## Dữ liệu chưa đồng bộ trên thiết bị
 Backup server không chứa dữ liệu chỉ nằm trên điện thoại. Người dùng có thể **Xuất bản sao lưu** (bảng Đồng bộ) và **Khôi phục từ tệp** trên thiết bị cùng tài khoản.
+
+## Mã hoá backup & bản sao ngoài máy chủ (bắt buộc cho Production)
+
+1. **Tạo cặp khoá một lần, trên máy quản trị (không phải server):**
+   `sh deploy/scripts/backup-crypto.sh keygen ./backup-keys` → `backup-pub.pem` (đưa lên server) và `backup-key.pem` (private, có passphrase).
+   Cất `backup-key.pem` + passphrase **ngoài server** (password manager / USB trong két). Mất khoá này = không restore được.
+2. Trên server, trong `deploy/.env`: `BACKUP_PUBLIC_KEY=/opt/vhgqc/backup-pub.pem`. Từ đó `backup.sh` tạo `<stamp>.tar.gz.enc` + `.key.enc` + `.mac` và **xoá bản rõ**. Nếu biến này trống, script cảnh báo `UNENCRYPTED`.
+3. Bản sao ngoài site: khai báo `BACKUP_OFFSITE_REMOTE` và `RCLONE_CONFIG_OFFSITE_*` (tài khoản/vùng S3 khác). Nên bật Object Lock/versioning ở đích để chống xoá do ransomware.
+4. Restore bản mã hoá: `BACKUP_PRIVATE_KEY=/duong-dan/backup-key.pem sh deploy/scripts/restore.sh /var/backups/vhgqc/<stamp>.tar.gz.enc`. Script kiểm tra HMAC trước khi giải mã, nếu file bị sửa thì dừng.
+5. **Diễn tập restore hằng tháng** trên môi trường staging, ghi lại thời gian thực hiện (RTO) và tuổi bản backup (RPO).

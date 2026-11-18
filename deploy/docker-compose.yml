@@ -3,12 +3,30 @@
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 name: vhgqc
 
+# Baseline container hardening (VULN-12): no privilege escalation, no Linux capabilities unless a
+# service needs them, bounded PIDs. Memory/CPU limits are per service below.
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 512
+
+# Two networks: "edge" (proxy ↔ api) and "data" (api ↔ postgres/s3, no route to the outside).
+# The proxy cannot reach the database or the object store at all.
+networks:
+  edge: {}
+  data: { internal: true }
+
 services:
   proxy:
     image: vhgqc-proxy:latest
     build: { context: .., dockerfile: deploy/Dockerfile.web }
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
+    <<: *hardening
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+    cpus: 1.0
+    networks: [edge]
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
       ACME_EMAIL: ${ACME_EMAIL}
@@ -27,6 +45,9 @@ services:
     build: { context: .., dockerfile: deploy/Dockerfile.api }
     restart: "no"
     command: ["npx", "prisma", "migrate", "deploy"]
+    <<: *hardening
+    mem_limit: 512m
+    networks: [data]
     environment:
       DATABASE_URL: postgresql://vhgqc:${POSTGRES_PASSWORD}@postgres:5432/vhgqc
     depends_on:
@@ -37,6 +58,9 @@ services:
   db-roles:
     image: postgres:16.6-alpine
     restart: "no"
+    <<: *hardening
+    mem_limit: 128m
+    networks: [data]
     entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-v", "app_password=${APP_DB_PASSWORD:?set APP_DB_PASSWORD in deploy/.env}", "-f", "/roles.sql"]
     environment:
       PGHOST: postgres
@@ -71,11 +95,18 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
+      BASE_WEBHOOK_REQUIRE_SIGNATURE: ${BASE_WEBHOOK_REQUIRE_SIGNATURE:-false}
       LOG_LEVEL: info
     depends_on:
       db-roles: { condition: service_completed_successfully }
       s3: { condition: service_started }
     expose: ["3000"]
+    <<: *hardening
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    mem_limit: 1g
+    cpus: 2.0
+    networks: [edge, data]
     logging: *logging
 
   postgres:
@@ -87,6 +118,12 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pg_data:/var/lib/postgresql/data
+    <<: *hardening
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    shm_size: 256m
+    mem_limit: 1g
+    cpus: 2.0
+    networks: [data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vhgqc -d vhgqc"]
       interval: 10s
@@ -114,6 +151,10 @@ services:
     volumes:
       - s3_data:/data
     expose: ["8333"]
+    <<: *hardening
+    mem_limit: 1g
+    cpus: 1.0
+    networks: [data]
     logging: *logging
 
 volumes:
