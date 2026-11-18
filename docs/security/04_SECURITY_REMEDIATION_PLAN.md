@@ -52,3 +52,23 @@ Mỗi task là một commit riêng; thay đổi DB chỉ bổ sung (không xoá 
 
 ## Tổng effort
 P0 ≈ 6–8d · P1 ≈ 9–11d · P2 ≈ 6–8d.
+
+---
+
+## Nhật ký thực hiện P0 — 2026-11-18 (branch `security/remediation-2026-11`)
+
+| Task | Trạng thái | Commit | Ghi chú / bằng chứng |
+|---|---|---|---|
+| P0-0 Git | ✅ Done | `2a3fb16` baseline | gitleaks **chưa** cài (NOT DONE) |
+| P0-1 VULN-01 + VULN-23 | ✅ Fixed | `3855cb1` | `canViewRecord()` trong `sync/pull.ts`, gọi trong `push.ts` trước nhánh conflict; mutationId gắn với user. Test: `security.test.ts` VULN-01 (4 test) |
+| P0-2 VULN-03 | ✅ Fixed | `3855cb1` | `assertFollowersChange()` trong `rules.ts`: giữ hành vi thêm người theo dõi của prototype, chỉ chặn xoá người khác; phạm vi xem do P0-1 chặn. Test: 3 test |
+| P0-3 VULN-04 | ✅ Fixed | QA BUG-02 (`2a3fb16`) + `3855cb1` | `assertAttachmentRefs()` (QA) + `assertSafeUrls()` server-side. Test: 2 test |
+| P0-4 VULN-02 | ✅ Fixed (chờ re-audit) | QA BUG-01 (`2a3fb16`) + `3855cb1` | QA escape 303 vị trí + test `legacy-escape.test.ts`; bổ sung: URL ảnh whitelist ở `thumbUrlOf`/`viewPhoto`, `onclick` dùng `data-*` (1705, 1962, 2129, 2738). E2E `QA-UI-XSS-02` PASS |
+| P0-5 VULN-05 | ✅ Fixed | `2a3fb16` | `deploy/db/roles.sql`, service `migrate` + `db-roles`; kiểm thử trên stack Docker riêng: `current_user=vhgqc_app`, `rolsuper=false`, DELETE audit_logs / CREATE TABLE / COPY PROGRAM bị từ chối; health/seed/login OK |
+| P0-6 VULN-21 | ◐ Một phần | (không commit — `.env`) | `deploy/.env`: xoá ADMIN_PASSWORD, gỡ origin tunnel, thêm APP_DB_PASSWORD. **Còn:** rotate secret khi dựng Production; tắt tunnel cloudflared đang chạy (chờ chủ dự án) |
+
+**Kết quả kiểm thử sau sửa:** API 51/51 (gồm 9 test bảo mật mới), Web 15/15, build OK, E2E desktop-chromium 19/19 (DB `vhgqc_qa`).
+
+**Rollback:** `git revert 3855cb1`; với P0-5 đặt lại `DATABASE_URL` của service `api` về user `vhgqc` và CMD cũ (`npx prisma migrate deploy && node dist/server.js`).
+
+**Chưa triển khai:** stack Docker local `vhgqc` đang chạy vẫn là image/cấu hình cũ — cần `docker compose … up -d --build` sau khi chủ dự án đồng ý.
