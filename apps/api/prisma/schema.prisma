@@ -288,9 +288,12 @@ model AuditLog {
   entityId   String?  @map("entity_id")
   detail     Json?
   ip         String?
+  /** request id (also in the API access log) — correlates audit rows with logs */
+  requestId  String?  @map("request_id")
 
   @@index([entityType, entityId])
   @@index([at])
+  @@index([action, at])
   @@map("audit_logs")
 }
 

@@ -7,6 +7,7 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { Config } from './config.js';
 import { prisma } from './db.js';
+import { requestContext, setAlertSink } from './audit.js';
 import { ApiError } from './lib/errors.js';
 import { SESSION_COOKIE, resolveSession } from './auth/session.js';
 import { authRoutes } from './auth/routes.js';
@@ -54,7 +55,11 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
   if (cfg.NODE_ENV !== 'production' || cfg.API_DOCS) await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
   // ── auth context + CSRF guard ──
+  setAlertSink((alert) => app.log.warn({ securityAlert: alert }, 'security alert'));
+
   app.addHook('onRequest', async (req) => {
+    // Every audit row written while handling this request carries its id (VULN-15).
+    requestContext.enterWith({ requestId: req.id, ip: req.ip });
     // Server-to-server webhooks authenticate with their own secret token (no browser, no cookie).
     if (MUTATING.has(req.method) && req.url.startsWith('/api/') && !req.url.startsWith(WEBHOOK_PATH)) {
       // Cookie auth + SameSite=Lax, plus: a custom header (forces CORS preflight, which we never allow

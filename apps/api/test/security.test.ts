@@ -196,3 +196,26 @@ describe('VULN-16 — session lifetime and revocation', () => {
     expect((await call(app, laptop, 'GET', '/api/v1/auth/me')).statusCode).toBe(401);
   });
 });
+
+describe('VULN-15 — audit correlation and suspicious-activity alerts', () => {
+  it('audit rows carry the request id', async () => {
+    const { prisma } = await import('../src/db.js');
+    const r = await call(app, null, 'POST', '/api/v1/auth/login', { username: 'nobody-rid', password: 'x' });
+    expect(r.statusCode).toBe(401);
+    const row = await prisma.auditLog.findFirst({ where: { action: 'auth.login_failed' }, orderBy: { at: 'desc' } });
+    expect(row?.requestId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('a user repeatedly denied access to other records raises one security.alert', async () => {
+    const { prisma } = await import('../src/db.js');
+    const { resetAlertState } = await import('../src/audit.js');
+    resetAlertState();
+    const mer = await loginAs(app, 'merch1');
+    for (let i = 1; i <= 21; i++) {
+      await push(mer, { collection: 'inspections', id: 'INS-002', op: 'delete', baseVersion: 0 }); // out of scope, existing
+    }
+    const alerts = await prisma.auditLog.findMany({ where: { action: 'security.alert', userId: 'merch1' } });
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].detail).toMatchObject({ rule: 'authz_probing', subject: 'u:merch1' });
+  });
+});
