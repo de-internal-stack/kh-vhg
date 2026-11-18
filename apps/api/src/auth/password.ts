@@ -55,10 +55,10 @@ export function passwordPolicyError(pw: string, username?: string): string | nul
   return null;
 }
 
-/** Account lockout: after LOCK_AFTER consecutive failures, lock 15 min, doubling every further 5 failures (max 24 h). */
+/** Account lockout: after LOCK_AFTER consecutive failures, lock 15 min, doubling every further 5 failures (max 1 h — bounds how long an attacker can keep a victim, e.g. admin, locked out). */
 export const LOCK_AFTER = 5;
 export function lockDurationMs(failedLogins: number): number {
   if (failedLogins < LOCK_AFTER) return 0;
   const steps = Math.floor((failedLogins - LOCK_AFTER) / LOCK_AFTER);
-  return Math.min(15 * 60_000 * 2 ** steps, 24 * 3600_000);
+  return Math.min(15 * 60_000 * 2 ** steps, 3600_000);
 }

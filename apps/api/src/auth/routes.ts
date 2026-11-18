@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE, clearSessionCookie, createSession, publicUser, requireUser, revokeSession, setSessionCookie, revokeAllSessions,
 } from './session.js';
 
+const LOGIN_FAILED = 'Sai tên đăng nhập hoặc mật khẩu. Sau 5 lần sai, đăng nhập bị tạm khoá — thử lại sau ít phút hoặc nhờ quản trị đặt lại mật khẩu.';
 const loginBody = z.object({ username: z.string().trim().min(1).max(100), password: z.string().min(1).max(200) });
 
 export async function authRoutes(app: FastifyInstance, cfg: Config) {
@@ -20,17 +21,19 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
     if (!body.success) throw badRequest('Nhập tên đăng nhập và mật khẩu');
     const username = body.data.username.toLowerCase();
     const user = await prisma.user.findUnique({ where: { username } });
+    // One identical answer for unknown, inactive, wrong-password and locked accounts:
+    // a locked account must not reveal that the username exists.
+    const fail = () => new ApiError(401, 'invalid_credentials', LOGIN_FAILED);
     if (!user || !user.active) {
       await burnTime(body.data.password);
       await audit({ action: 'auth.login_failed', detail: { username }, ip: req.ip });
-      throw new ApiError(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu');
+      throw fail();
     }
     // Per-account lockout (VULN-09): while locked the password is not even checked.
     if (user.lockedUntil && user.lockedUntil > new Date()) {
       await burnTime(body.data.password);
       await audit({ userId: user.id, action: 'auth.login_locked', ip: req.ip });
-      const min = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60_000);
-      throw new ApiError(429, 'account_locked', `Đăng nhập sai quá nhiều lần — tài khoản tạm khoá, thử lại sau ${min} phút`);
+      throw fail();
     }
     if (!(await verifyPassword(body.data.password, user.passwordHash))) {
       // Atomic increment: parallel guesses cannot all read the same counter.
@@ -38,7 +41,7 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
       const lockMs = lockDurationMs(failed);
       if (lockMs) await prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() + lockMs) } });
       await audit({ userId: user.id, action: lockMs ? 'auth.account_locked' : 'auth.login_failed', detail: { failed, ...(lockMs ? { lockMinutes: lockMs / 60_000 } : {}) }, ip: req.ip });
-      throw new ApiError(401, 'invalid_credentials', 'Sai tên đăng nhập hoặc mật khẩu');
+      throw fail();
     }
     if (user.failedLogins || user.lockedUntil) await prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
     const { token, expiresAt } = await createSession(user.id, cfg.SESSION_DAYS, req.headers['user-agent']);

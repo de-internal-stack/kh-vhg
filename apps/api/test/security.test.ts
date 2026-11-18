@@ -135,8 +135,9 @@ describe('VULN-09 — brute force & password policy', () => {
     const login = (password: string) => call(app, null, 'POST', '/api/v1/auth/login', { username: 'qc5', password });
     for (let i = 0; i < 5; i++) expect((await login('wrong-' + i)).statusCode).toBe(401);
     const locked = await login('Demo@12345');
-    expect(locked.statusCode).toBe(429);
-    expect(locked.json().error.code).toBe('account_locked');
+    expect(locked.statusCode).toBe(401); // same answer as an unknown user: no username enumeration
+    const unknown = await call(app, null, 'POST', '/api/v1/auth/login', { username: 'no-such-user', password: 'x' });
+    expect(locked.json()).toEqual(unknown.json());
     const admin = await loginAs(app, 'admin1');
     expect((await call(app, admin, 'PATCH', '/api/v1/admin/users/qc5', { password: 'Kiem-tra-Xuong-2026' })).statusCode).toBe(200);
     expect((await login('Kiem-tra-Xuong-2026')).statusCode).toBe(200);
