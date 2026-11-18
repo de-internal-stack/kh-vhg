@@ -7,7 +7,7 @@
 import type { UserDB } from '../core/localdb';
 import type { Store } from '../core/store';
 import type { SyncEngine } from '../core/sync';
-import { addFiles, attIdOf, fullUrl, requestPersistence, thumbUrlOf } from '../core/attachments';
+import { addFiles, attIdOf, fullUrl, requestPersistence, thumbUrlOf, SAFE_FILE_URL } from '../core/attachments';
 import { DEFAULT_POLICY, type ImagePolicy } from '../core/image';
 
 type Ctx = { local: UserDB; store: Store; sync: SyncEngine };
@@ -151,7 +151,8 @@ function canEditPhotoOwner(collection: string, record: Record<string, unknown>):
 }
 
 export async function viewPhoto(ctx: Ctx, url: string) {
-  url = url.replace(/\/thumb$/, '/full');
+  url = String(url ?? '').replace(/\/thumb$/, '/full');
+  if (!SAFE_FILE_URL.test(url)) return;
   const id = attIdOf(url);
   const found = ctx.store.findPhoto(url);
   const editable = !!found && canEditPhotoOwner(found.collection, found.record);

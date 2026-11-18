@@ -4,8 +4,9 @@ import { prisma, type Tx } from '../db.js';
 import type { AuthUser } from '../auth/session.js';
 import { audit } from '../audit.js';
 import { COLLECTIONS, ID_RE, columnValue, isWritable, type Writable } from './collections.js';
-import { RuleError, assertNoInlineBinary, authorizeMutation } from './rules.js';
+import { RuleError, assertNoInlineBinary, assertSafeUrls, authorizeMutation } from './rules.js';
 import { canViewEntity } from '../attachments/access.js';
+import { canViewRecord } from './pull.js';
 
 const isOpsUser = (u: AuthUser) => u.role === 'admin' || u.role === 'lead';
 
@@ -99,9 +100,22 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
   return prisma.$transaction(async (tx) => {
     // Idempotency: a retried mutation returns the original outcome.
     const done = await tx.processedMutation.findUnique({ where: { mutationId: m.mutationId } });
-    if (done) return done.result as unknown as MutationResult;
+    if (done) {
+      // A mutationId belongs to the user who first sent it; never replay someone else's outcome.
+      if (done.userId !== user.id) return { mutationId: m.mutationId, status: 'rejected', code: 'invalid', message: 'mutationId đã được sử dụng' } as MutationResult;
+      return done.result as unknown as MutationResult;
+    }
 
     const cur = await lockRow(tx, def.table, m.id);
+    // Scope check BEFORE any answer that could carry server data (conflict payloads, stored conflicts).
+    // Existing rows (live or deleted) outside the user's visible scope are indistinguishable from
+    // "forbidden" — no payload, no stored conflict.
+    if (cur && !(await canViewRecord(tx, user, coll, m.id))) {
+      await audit({ userId: user.id, action: 'sync.rejected', entityType: coll, entityId: m.id, detail: { code: 'forbidden', reason: 'out_of_scope', op: m.op }, ip }, tx);
+      const r: MutationResult = { mutationId: m.mutationId, status: 'rejected', code: 'forbidden', message: 'Bạn không có quyền thực hiện thao tác này' };
+      await tx.processedMutation.create({ data: { mutationId: m.mutationId, userId: user.id, result: r as unknown as Prisma.InputJsonValue } });
+      return r;
+    }
     const curPayload = cur && !cur.deleted_at ? cur.payload : null;
     const fv = { ...(cur?.field_versions ?? {}) };
     const fields = m.fields ?? Object.keys(m.data ?? {});
@@ -158,6 +172,7 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
       if (after) {
         await assertAttachmentRefs(tx, user, coll, m.id, curPayload, after);
         assertNoInlineBinary(after);
+        assertSafeUrls(after);
         for (const c of def.columns) if (c.required && columnValue(c, after) == null) throw new RuleError('invalid', `Thiếu trường bắt buộc: ${c.column}`);
       }
     } catch (e) {

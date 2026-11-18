@@ -1702,7 +1702,7 @@ function pushPhotos(arr,urls){ urls.forEach(u=>arr.push({url:u,at:nowISO(),by:ME
 function thumbUrl(u){ return window.__vhg.thumbUrl(u); }
 function thumbsHtml(photos,del){
   if(!photos||!photos.length) return '';
-  return `<div class="thumbs">${photos.map((p,j)=>`<div class="thumb-wrap">${window.__vhg.photoBadge(p.url)}<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl(p.url)}" alt="${esc(p.caption||'Ảnh')}" onclick="viewPhoto('${esc(p.url)}')">${del?`<button class="thumb-del" aria-label="Xoá ảnh" onclick="event.stopPropagation();${del(j)}">✕</button>`:''}</div>`).join('')}</div>`;
+  return `<div class="thumbs">${photos.map((p,j)=>`<div class="thumb-wrap">${window.__vhg.photoBadge(p.url)}<img class="thumb" loading="lazy" decoding="async" src="${thumbUrl(p.url)}" alt="${esc(p.caption||'Ảnh')}" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)">${del?`<button class="thumb-del" aria-label="Xoá ảnh" onclick="event.stopPropagation();${del(j)}">✕</button>`:''}</div>`).join('')}</div>`;
 }
 window.viewPhoto = src=>window.__vhg.viewPhoto(src);
 
@@ -1959,7 +1959,7 @@ window.showInspDetail=function(id){
   const ph=collectPhotos(ins);
   let extra=ins.stages?stagesReadHtml(ins):'';
   extra+=`<div class="section-title" style="margin-top:18px">Hình ảnh (${esc(ph.length)})</div>`+(ph.length
-    ?`<div class="thumbs">${ph.map(p=>`<div class="thumb-wrap" title="${esc(p.label)}"><img class="thumb" src="${thumbUrl(p.url)}" loading="lazy" onclick="viewPhoto('${esc(p.url)}')"><div class="thumb-cap">${esc(p.label)}</div></div>`).join('')}</div>`
+    ?`<div class="thumbs">${ph.map(p=>`<div class="thumb-wrap" title="${esc(p.label)}"><img class="thumb" src="${thumbUrl(p.url)}" loading="lazy" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)"><div class="thumb-cap">${esc(p.label)}</div></div>`).join('')}</div>`
     :'<div style="font-size:12px;color:var(--muted)">Chưa có ảnh</div>');
   extra+=historyHtml(ins);
   body.insertAdjacentHTML('beforeend',extra);
@@ -2126,7 +2126,7 @@ window.renderPhotos=function(poFilter){
   const f=poFilter||'', list=f?all.filter(p=>p.poId===f):all, pos=[...new Set(all.map(p=>p.poId))];
   setPage('Hình ảnh QC',`<div class="filter-bar"><select class="form-select" style="width:auto" onchange="renderPhotos(this.value)">
       <option value="">Tất cả PO (${esc(all.length)} ảnh)</option>${pos.map(p=>`<option ${p===f?'selected':''}>${p}</option>`).join('')}</select></div>
-    <div class="photo-grid">${list.map(p=>`<div class="ph-card"><img src="${thumbUrl(p.url)}" loading="lazy" onclick="viewPhoto('${esc(p.url)}')">
+    <div class="photo-grid">${list.map(p=>`<div class="ph-card"><img src="${thumbUrl(p.url)}" loading="lazy" data-u="${esc(p.url)}" onclick="viewPhoto(this.dataset.u)">
       <div class="ph-cap"><b>${esc(p.poId)}</b> · ${esc(p.label)}<br><span>${esc(p.src)} · ${fmtDate(p.at)}</span></div></div>`).join('')}</div>`);
 };
 
@@ -2735,7 +2735,7 @@ function ci(ins,it,k){const kd=kindOf(it),id=ins.id;
  let inp='';
  if(kd==='num')inp=`<div class="m-num"><input class="m-inp" inputmode="decimal" aria-label="${esc(it.label)}" placeholder="Nhập số đo" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
  if(kd==='text')inp=`<div class="m-num"><input class="m-inp" aria-label="${esc(it.label)}" placeholder="Nhập kết quả" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
- if(kd==='sel')inp=`<div class="m-chips" style="margin-bottom:10px">${(it.vals||[]).map(v=>`<button class="m-chip" aria-pressed="${it.value===v}" onclick="mSetV('${id}',${k},'${v}')">${v}</button>`).join('')}</div>`;
+ if(kd==='sel')inp=`<div class="m-chips" style="margin-bottom:10px">${(it.vals||[]).map(v=>`<button class="m-chip" aria-pressed="${it.value===v}" data-v="${esc(v)}" onclick="mSetV('${esc(id)}',${k},this.dataset.v)">${esc(v)}</button>`).join('')}</div>`;
  return `<section class="m-ci ${it.result==='fail'?'fail':''}" id="m-ci-${k}"><h3 class="h"><small>${k+1}</small><span>${esc(it.label)}</span></h3>${it.spec?`<p class="s">${esc(it.spec)}</p>`:'<div style="height:8px"></div>'}
  ${inp}<div class="m-pf">${b('pass','p','Đạt','check')}${b('fail','f','Lỗi','x')}${b('na','na','N/A')}</div>
  ${it.result==='fail'?`<button class="m-defect ${need?'need':''}" onclick="location.hash='#m/job/${id}/defect/${k}'"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="t">${need?'Thêm ảnh, mô tả và mức độ lỗi':`${esc(it.failDesc)} · ${SEV[it.severity]} · ${esc(it.photos.length)} ảnh`}</span>${I('pencil')}</button>`:''}</section>`}
