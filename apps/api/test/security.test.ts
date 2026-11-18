@@ -219,3 +219,22 @@ describe('VULN-15 — audit correlation and suspicious-activity alerts', () => {
     expect(alerts[0].detail).toMatchObject({ rule: 'authz_probing', subject: 'u:merch1' });
   });
 });
+
+describe('VULN-20 — mass assignment', () => {
+  it('a QC cannot add arbitrary fields to an inspection or an NCR', async () => {
+    const qc1 = await loginAs(app, 'qc1');
+    const row = await serverRow('inspections', 'INS-006');
+    const r = await push(qc1, { collection: 'inspections', id: 'INS-006', op: 'upsert', baseVersion: row.version, fields: ['approvedBy', 'score'], data: { approvedBy: 'lead1', score: 100 } });
+    expect(r.status).toBe('rejected');
+    expect(r.message).toMatch(/approvedBy/);
+    const n = await push(qc1, { collection: 'ncrs', id: 'NCR-SEC-MA', op: 'upsert', baseVersion: 0, data: { createdBy: 'qc1', status: 'open', poId: 'PO-56191', desc: 'x', isApproved: true } });
+    expect(n.status).toBe('rejected');
+  });
+
+  it('the fields the prototype UI writes are still accepted for the assigned QC', async () => {
+    const qc1 = await loginAs(app, 'qc1');
+    const row = await serverRow('inspections', 'INS-006');
+    const r = await push(qc1, { collection: 'inspections', id: 'INS-006', op: 'upsert', baseVersion: row.version, fields: ['note', 'stages', 'codes'], data: { note: 'ghi chú', stages: [{ name: 'Sấy', desc: 'ok' }], codes: ['A1'] } });
+    expect(r.status).toBe('applied');
+  });
+});

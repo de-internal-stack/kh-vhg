@@ -153,7 +153,33 @@ function checkNotification(ctx: MutationCtx) {
   if (!onlyFields(changed, ['read'])) throw deny();
 }
 
+/**
+ * Mass-assignment guard (VULN-20): the top-level fields a QC / Merchandiser may ever write, per
+ * collection — every field the prototype UI produces (legacy/app.js) plus record identity. Role rules
+ * above narrow this further (locked fields, followers-only, …). Lead/Admin are not restricted here.
+ * A new field written by the UI must be added here (and covered by a test).
+ */
+export const NON_OPS_FIELDS: Partial<Record<Writable, ReadonlySet<string>>> = {
+  inspections: new Set(['id', 'type', 'poId', 'pos', 'assignedTo', 'createdBy', 'createdAt', 'dueDate', 'status', 'submittedAt', 'approvedAt',
+    'rejectReason', 'checklistItems', 'photos', 'history', 'doc', 'stages', 'note', 'codes', 'followers']),
+  ncrs: new Set(['id', 'inspId', 'poId', 'checkpointLabel', 'severity', 'desc', 'photos', 'status', 'createdBy', 'createdAt', 'followers',
+    'closedAt', 'disposition', 'capaId']),
+  loads: new Set(['id', 'poId', 'assignedTo', 'createdBy', 'createdAt', 'date', 'status', 'checklistItems', 'completedAt', 'containerNo', 'photos']),
+  notifications: new Set(['id', 'to', 'by', 'text', 'ref', 'at', 'read']),
+};
+
+function assertKnownFields(ctx: MutationCtx) {
+  if (isOps(ctx.user) || !ctx.after) return;
+  const allowed = NON_OPS_FIELDS[ctx.collection];
+  if (!allowed) return; // capas / shipExceptions: non-ops cannot write at all
+  // New records: every key. Updates: keys that change (unchanged legacy keys are tolerated).
+  const keys = ctx.before ? ctx.changed : Object.keys(ctx.after);
+  const unknown = keys.filter((k) => !allowed.has(k));
+  if (unknown.length) throw invalid(`Trường không được phép: ${unknown.slice(0, 5).join(', ')}`);
+}
+
 export function authorizeMutation(ctx: MutationCtx) {
+  assertKnownFields(ctx);
   switch (ctx.collection) {
     case 'inspections': return checkInspection(ctx);
     case 'ncrs': return checkNcr(ctx);
