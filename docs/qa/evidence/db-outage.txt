@@ -1,0 +1,11 @@
+DB DOWN:
+{"status":"degraded","db":false,"storage":true,"storageDriver":"fs","time":"2026-11-18T09:13:35.744Z"} [503 0.223069s]
+{"error":{"code":"internal","message":"Lỗi máy chủ, vui lòng thử lại","requestId":"eca1f2c3-f4bc-40c4-9ef3-3aaa026973aa"}} [500 0.214124s]
+DB UP:
+{"status":"degraded","db":false,"storage":true,"storageDriver":"fs","time":"2026-11-18T09:13:36.696Z"} [503]
+pull after recovery [500]
+t+1x2s health 503
+t+2x2s health 503
+t+3x2s health 503
+t+4x2s health 503
+t+5x2s health 200

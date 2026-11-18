@@ -1,0 +1,34 @@
+#!/usr/bin/env sh
+# Restore database + photos from a backup folder created by backup.sh.
+# DESTRUCTIVE for the target environment: replaces current data. Asks for confirmation.
+# Usage: sh deploy/scripts/restore.sh /var/backups/vhgqc/20261117T020000Z
+set -eu
+export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
+SRC="${1:?usage: restore.sh <backup-folder>}"
+cd "$(dirname "$0")/../.."
+. deploy/.env
+COMPOSE="docker compose -f deploy/docker-compose.yml --env-file deploy/.env"
+( cd "$SRC" && sha256sum -c SHA256SUMS )
+printf "This REPLACES all data of %s with backup %s. Type RESTORE to continue: " "$APP_DOMAIN" "$SRC"
+read -r ok
+[ "$ok" = "RESTORE" ] || { echo "aborted"; exit 1; }
+
+echo "1/3 stop API (no writes during restore)"
+$COMPOSE stop api proxy
+
+echo "2/3 database"
+$COMPOSE exec -T postgres psql -U vhgqc -d postgres -c "DROP DATABASE IF EXISTS vhgqc WITH (FORCE)" -c "CREATE DATABASE vhgqc OWNER vhgqc"
+$COMPOSE exec -T postgres pg_restore -U vhgqc -d vhgqc --no-owner < "$SRC/db.dump"
+# Grants are per-database: re-apply the least-privilege roles to the restored DB.
+$COMPOSE run --rm --no-deps db-roles
+
+echo "3/3 objects"
+NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($COMPOSE ps -q postgres)")
+docker run --rm --network "$NET" -v "$SRC:/backup:ro" \
+  -e RCLONE_CONFIG_DST_TYPE=s3 -e RCLONE_CONFIG_DST_PROVIDER=Other \
+  -e RCLONE_CONFIG_DST_ENDPOINT="${S3_ENDPOINT:-http://s3:8333}" \
+  -e RCLONE_CONFIG_DST_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e RCLONE_CONFIG_DST_SECRET_ACCESS_KEY="$S3_SECRET_KEY" \
+  rclone/rclone:1.68.2 sync /backup/objects "dst:${S3_BUCKET:-vhgqc-attachments}"
+
+$COMPOSE up -d api proxy
+echo "done. Verify with: sh deploy/scripts/verify-restore.sh"

@@ -1,0 +1,123 @@
+# VHG QC — production stack. Only the reverse proxy is published (80/443).
+# Usage: cp deploy/.env.example deploy/.env && edit, then
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+name: vhgqc
+
+services:
+  proxy:
+    image: vhgqc-proxy:latest
+    build: { context: .., dockerfile: deploy/Dockerfile.web }
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api: { condition: service_healthy }
+    logging: &logging
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  # One-shot: schema migrations run as the database owner, never by the long-running API.
+  migrate:
+    image: vhgqc-api:latest
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    restart: "no"
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://vhgqc:${POSTGRES_PASSWORD}@postgres:5432/vhgqc
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  # One-shot: (re)apply least-privilege roles/grants after every migration (deploy/db/roles.sql).
+  db-roles:
+    image: postgres:16.6-alpine
+    restart: "no"
+    entrypoint: ["psql", "-v", "ON_ERROR_STOP=1", "-v", "app_password=${APP_DB_PASSWORD:?set APP_DB_PASSWORD in deploy/.env}", "-f", "/roles.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: vhgqc
+      PGDATABASE: vhgqc
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./db/roles.sql:/roles.sql:ro
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
+
+  api:
+    image: vhgqc-api:latest
+    build: { context: .., dockerfile: deploy/Dockerfile.api }
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Least-privilege role (no superuser, no DDL, audit_logs append-only) — see deploy/db/roles.sql.
+      DATABASE_URL: postgresql://vhgqc_app:${APP_DB_PASSWORD}@postgres:5432/vhgqc?connection_limit=20
+      APP_ORIGIN: https://${APP_DOMAIN}
+      APP_EXTRA_ORIGINS: ${APP_EXTRA_ORIGINS:-}
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://s3:8333}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-vhgqc-attachments}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_FORCE_PATH_STYLE: "true"
+      OFFLINE_SESSION_DAYS: ${OFFLINE_SESSION_DAYS:-7}
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
+      LOG_LEVEL: info
+    depends_on:
+      db-roles: { condition: service_completed_successfully }
+      s3: { condition: service_started }
+    expose: ["3000"]
+    logging: *logging
+
+  postgres:
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vhgqc
+      POSTGRES_USER: vhgqc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vhgqc -d vhgqc"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # S3-compatible object storage (SeaweedFS, Apache-2.0, actively maintained).
+  # The open-source MinIO server is archived/unmaintained — see docs/FILE_STORAGE.md.
+  # To use a managed S3 instead (AWS S3, GCS interop, R2…), set S3_ENDPOINT/keys in .env
+  # and remove this service.
+  s3:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        cat > /etc/s3.json <<EOF
+        {"identities":[{"name":"vhgqc","credentials":[{"accessKey":"$${S3_ACCESS_KEY}","secretKey":"$${S3_SECRET_KEY}"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+        EOF
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/etc/s3.json -volume.max=0
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    volumes:
+      - s3_data:/data
+    expose: ["8333"]
+    logging: *logging
+
+volumes:
+  pg_data:
+  s3_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,94 @@
+import Fastify, { type FastifyInstance } from 'fastify';
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
+import type { Config } from './config.js';
+import { prisma } from './db.js';
+import { ApiError } from './lib/errors.js';
+import { SESSION_COOKIE, resolveSession } from './auth/session.js';
+import { authRoutes } from './auth/routes.js';
+import { syncRoutes } from './sync/routes.js';
+import { attachmentRoutes } from './attachments/routes.js';
+import { adminRoutes } from './admin/routes.js';
+import { webhookRoutes, WEBHOOK_PATH } from './webhooks/routes.js';
+import type { ObjectStorage } from './storage/index.js';
+
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<FastifyInstance> {
+  const allowedOrigins = new Set([cfg.APP_ORIGIN, ...cfg.APP_EXTRA_ORIGINS.split(',').map((s) => s.trim().replace(/[/]+$/, '')).filter(Boolean)]);
+  const app = Fastify({
+    logger: cfg.NODE_ENV === 'test' ? false : {
+      level: cfg.LOG_LEVEL,
+      redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
+    },
+    trustProxy: cfg.TRUST_PROXY,
+    bodyLimit: 1024 * 1024,
+    genReqId: () => crypto.randomUUID(),
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false, // CSP is set by the reverse proxy for the SPA; API returns JSON only
+    crossOriginResourcePolicy: { policy: 'same-origin' },
+  });
+  await app.register(cookie);
+  await app.register(multipart, { limits: { fileSize: cfg.MAX_UPLOAD_MB * 1024 * 1024, files: 1 } });
+  await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute' });
+  await app.register(swagger, {
+    openapi: {
+      info: { title: 'VHG QC API', version: '1.0.0', description: 'REST API v1 — auth, offline sync (push/pull), attachments, admin.' },
+      components: { securitySchemes: { cookieAuth: { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE } } },
+      security: [{ cookieAuth: [] }],
+    },
+  });
+  await app.register(swaggerUi, { routePrefix: '/api/docs' });
+
+  // ── auth context + CSRF guard ──
+  app.addHook('onRequest', async (req) => {
+    // Server-to-server webhooks authenticate with their own secret token (no browser, no cookie).
+    if (MUTATING.has(req.method) && req.url.startsWith('/api/') && !req.url.startsWith(WEBHOOK_PATH)) {
+      // Cookie auth + SameSite=Lax, plus: a custom header (forces CORS preflight, which we never allow
+      // cross-origin) and an Origin check when the browser sends one.
+      if (req.headers['x-requested-with'] !== 'vhg-qc') throw new ApiError(403, 'csrf', 'Yêu cầu không hợp lệ (CSRF)');
+      const origin = req.headers.origin;
+      if (origin && !allowedOrigins.has(origin) && cfg.NODE_ENV === 'production') throw new ApiError(403, 'csrf', 'Origin không hợp lệ');
+    }
+    const token = req.cookies[SESSION_COOKIE];
+    if (token) req.user = (await resolveSession(token, cfg.SESSION_DAYS)) ?? undefined;
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof ApiError) {
+      return reply.code(err.status).send({ error: { code: err.code, message: err.message, details: err.details } });
+    }
+    const e = err as { statusCode?: number; code?: string; message: string; validation?: unknown };
+    if (e.statusCode === 429) return reply.code(429).send({ error: { code: 'rate_limited', message: 'Quá nhiều yêu cầu, vui lòng thử lại sau' } });
+    if (e.statusCode === 413 || e.code === 'FST_REQ_FILE_TOO_LARGE') return reply.code(413).send({ error: { code: 'too_large', message: 'Dữ liệu quá lớn' } });
+    if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: { code: e.code ?? 'bad_request', message: e.message } });
+    if ((err as { name?: string }).name === 'ZodError') return reply.code(400).send({ error: { code: 'bad_request', message: 'Tham số không hợp lệ' } });
+    req.log.error({ err }, 'unhandled error');
+    return reply.code(500).send({ error: { code: 'internal', message: 'Lỗi máy chủ, vui lòng thử lại', requestId: req.id } });
+  });
+
+  app.get('/api/health', { schema: { tags: ['system'] } }, async (_req, reply) => {
+    let db = false;
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      db = true;
+    } catch { /* reported below */ }
+    const st = await storage.ping();
+    const ok = db && st;
+    reply.code(ok ? 200 : 503);
+    return { status: ok ? 'ok' : 'degraded', db, storage: st, storageDriver: storage.driver, time: new Date().toISOString() };
+  });
+
+  await authRoutes(app, cfg);
+  await syncRoutes(app);
+  await attachmentRoutes(app, cfg, storage);
+  await adminRoutes(app);
+  await webhookRoutes(app, cfg);
+  return app;
+}
