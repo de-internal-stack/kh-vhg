@@ -1,7 +1,11 @@
 import { defineConfig, type Plugin } from 'vite';
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+
+/** Production Content-Security-Policy, read from deploy/Caddyfile (single source of truth). */
+const caddyfile = new URL('../../deploy/Caddyfile', import.meta.url);
+const PROD_CSP = existsSync(caddyfile) ? /Content-Security-Policy "([^"]+)"/.exec(readFileSync(caddyfile, 'utf8'))?.[1] ?? '' : '';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -51,6 +55,8 @@ export default defineConfig({
   },
   preview: {
     port: 4173,
+    // Same CSP as production (deploy/Caddyfile) so E2E runs exercise it.
+    headers: PROD_CSP ? { 'Content-Security-Policy': PROD_CSP } : {},
     proxy: { '/api': 'http://localhost:3000', '/files': 'http://localhost:3000' },
   },
   test: { environment: 'jsdom', include: ['test/**/*.test.ts'] },

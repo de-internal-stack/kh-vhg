@@ -16,6 +16,10 @@ import { pickPhotos, viewPhoto, photoBadge, refreshAttStatus } from './ui/photos
 import { mountSyncChip, openSyncSheet } from './ui/sync-ui';
 import { installSettings } from './ui/settings';
 import { confirmLogout } from './ui/logout';
+import { installInlineHandlers } from './core/inline-handlers';
+
+// Production CSP has no 'unsafe-inline': run the legacy on*="" handlers through the safe interpreter.
+installInlineHandlers();
 
 interface Ctx { local: UserDB; store: Store; sync: SyncEngine; user: auth.User }
 let ctx: Ctx | null = null;

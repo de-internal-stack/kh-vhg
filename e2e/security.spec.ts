@@ -35,3 +35,36 @@ test('VULN-02: a javascript: photo URL in synced data never reaches the DOM', as
   expect(out[1]).not.toContain("'");
   expect(out[2]).toBe('/files/00000000-0000-4000-8000-000000000001/thumb');
 });
+
+test('VULN-07: CSP without script unsafe-inline; screens work through the handler interpreter', async ({ browser }) => {
+  const interpreterErrors: string[] = [];
+  for (const user of ['lead1', 'qc1', 'mer1']) {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('[inline-handlers]')) interpreterErrors.push(`${user}: ${m.text()}`); });
+    const res = await page.goto('/');
+    const csp = res!.headers()['content-security-policy'] ?? '';
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+    await login(page, user); // the login button itself uses an inline handler
+    await waitSynced(page);
+    expect(await page.evaluate('window.__vhgInlineProbe === undefined')).toBe(true);
+    const pages = (await page.evaluate('NAV[ME.role].map((n) => n.id)')) as string[];
+    expect(pages.length).toBeGreaterThan(0);
+    let clicked = 0;
+    for (const id of pages) {
+      const link = page.locator(`[onclick="navigate('${id}')"]`).first();
+      if (await link.isVisible().catch(() => false)) {
+        await link.click();
+        await expect.poll(() => page.evaluate('CURRENT_PAGE')).toBe(id);
+        clicked++;
+      }
+    }
+    expect(clicked, `${user}: sidebar links clicked`).toBeGreaterThan(0);
+    await page.evaluate("navigate('dashboard')");
+    const row = page.locator('#page-content [onclick]').first();
+    if (await row.isVisible().catch(() => false)) await row.click();
+    await ctx.close();
+  }
+  expect(interpreterErrors).toEqual([]);
+});

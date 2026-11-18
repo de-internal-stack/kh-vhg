@@ -55,7 +55,7 @@
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn" title="Menu" onclick="toggleSidebar()" aria-label="Mở menu">☰</button><div class="m-ttl" id="m-ttl"></div>
-      <div class="search"><span data-ic="search"></span><input id="gsearch" placeholder="Tìm PO, mã hàng, phiếu…" autocomplete="off" oninput="doSearch(this.value)" onfocus="doSearch(this.value)" onblur="setTimeout(()=>{const p=document.getElementById('spop');p&&p.remove();document.querySelector('.topbar').classList.remove('srch')},180)"><kbd>/</kbd></div>
+      <div class="search"><span data-ic="search"></span><input id="gsearch" placeholder="Tìm PO, mã hàng, phiếu…" autocomplete="off" oninput="doSearch(this.value)" onfocus="doSearch(this.value)" onblur="closeSearchSoon()"><kbd>/</kbd></div>
       <div class="top-right">
         <button type="button" class="sync" id="sync-chip" onclick="vhgOpenSync()" aria-label="Trạng thái đồng bộ">…</button>
         <button class="icon-btn m-srch" aria-label="Tìm kiếm" onclick="mSearchOpen()"><span data-ic="search"></span></button><div class="bell-wrap"><button class="bell-btn" onclick="toggleNotif(event)" title="Thông báo"><span data-ic="bell"></span><span class="bell-badge" id="bell-badge" style="display:none"></span></button><div class="notif-pop" id="notif-pop"></div></div>
@@ -72,7 +72,7 @@
 <div class="side-panel" id="side-panel">
   <div class="sp-header">
     <span id="sp-title" style="font-weight:700;font-size:15px"></span>
-    <span><button class="sp-close" title="Mở rộng / thu gọn" onclick="const p=document.getElementById('side-panel');p.classList.toggle('full');try{localStorage.setItem('vhg-sp-full',p.classList.contains('full')?'1':'')}catch(e){}">⤢</button>
+    <span><button class="sp-close" title="Mở rộng / thu gọn" onclick="toggleSidePanelFull()">⤢</button>
     <button class="sp-close" onclick="closePanel()">✕</button></span>
   </div>
   <div class="sp-body" id="sp-body"></div>
