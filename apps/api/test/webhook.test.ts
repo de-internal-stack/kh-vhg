@@ -2,6 +2,11 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { freshApp, loginAs, call, pullAll, type Session } from './setup.js';
 import { mapPayload } from '../src/webhooks/po-mapper.js';
+import { existsSync } from 'node:fs';
+
+// Real Base Service payloads contain customer data (bank accounts, tax codes, names) and are NOT committed.
+// Put them in apps/api/test/ locally to run these tests; they are skipped otherwise.
+const hasFixture = (f: string) => existsSync(new globalThis.URL(`./${f}`, import.meta.url));
 
 const URL = '/api/v1/webhooks/base-service/po';
 const TOKEN = 'test-webhook-secret-0123456789';
@@ -93,7 +98,7 @@ describe('PO mapper', () => {
 });
 
 describe('Base Service webhook_output payload', () => {
-  it('decodes the real service.base.vn payload into PO-56191 with 2 lines', async () => {
+  it.skipIf(!hasFixture('fixtures-base-po.json'))('decodes the real service.base.vn payload into PO-56191 with 2 lines', async () => {
     const { readFileSync } = await import('node:fs');
     const p = JSON.parse(readFileSync(new globalThis.URL('./fixtures-base-po.json', import.meta.url), 'utf8'));
     const r = mapPayload(p);
@@ -110,7 +115,7 @@ describe('Base Service custom fields', () => {
   beforeAll(async () => { app = await freshApp(); });
   afterAll(async () => { await app.close(); });
 
-  it('keeps every custom field, merges detail tables into lines, and syncs them to clients', async () => {
+  it.skipIf(!hasFixture('fixtures-base-po-2.json'))('keeps every custom field, merges detail tables into lines, and syncs them to clients', async () => {
     const { readFileSync } = await import('node:fs');
     const p = JSON.parse(readFileSync(new globalThis.URL('./fixtures-base-po-2.json', import.meta.url), 'utf8'));
     const r = await app.inject({ method: 'POST', url: '/api/v1/webhooks/base-service/po', headers: { 'x-webhook-token': 'test-webhook-secret-0123456789' }, payload: p });

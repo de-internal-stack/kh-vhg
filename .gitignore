@@ -7,3 +7,9 @@ test-results/
 playwright-report/
 apps/api/storage/
 .npmrc
+
+# Real webhook payloads (customer data) — keep local only
+apps/api/test/fixtures-*.json
+# Local tooling / scratch
+*.tmp.mjs
+.claude/
