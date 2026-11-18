@@ -72,3 +72,24 @@ P0 ≈ 6–8d · P1 ≈ 9–11d · P2 ≈ 6–8d.
 **Rollback:** `git revert 3855cb1`; với P0-5 đặt lại `DATABASE_URL` của service `api` về user `vhgqc` và CMD cũ (`npx prisma migrate deploy && node dist/server.js`).
 
 **Chưa triển khai:** stack Docker local `vhgqc` đang chạy vẫn là image/cấu hình cũ — cần `docker compose … up -d --build` sau khi chủ dự án đồng ý.
+
+## Nhật ký thực hiện P1 — 2026-11-18
+
+| Task | Trạng thái | Commit | Bằng chứng |
+|---|---|---|---|
+| P1-1 VULN-07 CSP | ✅ Fixed | `7c0de1f` | `script-src 'self'` (không `unsafe-inline`); `inline-handlers.ts` (không eval, chặn hàm native/nguy hiểm); 14 handler có logic tách thành hàm; bỏ inline `<script>` ở chức năng in. E2E 27/27 chạy dưới CSP Production (preview gửi đúng header). `style-src 'unsafe-inline'` vẫn giữ (thuộc tính `style=""`) — rủi ro thấp, P3 |
+| P1-2 VULN-06 | ✅ Fixed | `e898f65` | Thông báo của non-ops phải gắn phiếu/NCR mà người gửi **và** người nhận đều xem được. Test: 2 |
+| P1-3 VULN-10 | ✅ Fixed (token header còn bật) | `e898f65` | Bỏ `?token=`; HMAC + timestamp ±5 phút; `BASE_WEBHOOK_REQUIRE_SIGNATURE` để bắt buộc HMAC khi Base Service hỗ trợ; secret ≥ 24; log che query. Test: 2 |
+| P1-4 VULN-09 | ✅ Fixed | `e898f65` | Khoá sau 5 lần sai (15 phút, ×2, ≤ 24 h), admin đặt lại mật khẩu thì mở khoá; mật khẩu ≥ 10, chặn mật khẩu phổ biến / chứa username. Migration `20261118120000_login_lockout`. Test: 2 |
+| P1-5 VULN-08 | ✅ Fixed | `b3d096a` | Xoá cache ảnh `vhgqc-files-v1` khi logout và mỗi lần login; tuỳ chọn xoá dữ liệu máy được chọn sẵn. E2E VULN-08 |
+| P1-6 VULN-12/13 | ✅ Fixed (một phần VULN-13) | `5256c79` | `no-new-privileges`, `cap_drop: ALL`, giới hạn RAM/CPU/PID, API read-only rootfs; mạng `edge`/`data` (internal). Đã kiểm thử trên stack riêng: proxy không tới được Postgres/S3; tầng data không ra Internet. **Còn:** identity SeaweedFS vẫn có `Admin` (cần cho tạo bucket lần đầu), chưa bật JWT filer/volume |
+| P1-7 VULN-11 | ✅ Fixed | `f0ceb90` | Backup mã hoá khoá công khai (RSA-4096 OAEP + AES-256 + HMAC), xoá bản rõ, off-site qua rclone, restore nhận `.tar.gz.enc`. Đã chạy thật trên stack local + phát hiện sửa 1 byte |
+| P1-8 VULN-14/19 | ✅ Fixed | `e898f65` | Swagger tắt ở production (`API_DOCS=true` để bật); health public chỉ `{status}` — xác minh qua proxy trên stack thử |
+
+**Kết quả kiểm thử sau P1:** API 56/56, Web 20/20, E2E 27/27 (desktop + mobile, dưới CSP Production).
+
+**Cần chủ dự án làm khi triển khai:**
+- `npx prisma migrate deploy` cho DB dev `vhgqc` (cột `failed_logins`, `locked_until`) — stack Docker tự chạy qua service `migrate`.
+- Tạo cặp khoá backup (`backup-crypto.sh keygen`), đặt `BACKUP_PUBLIC_KEY`, cấu hình off-site.
+- Thống nhất với Base Service ký HMAC rồi đặt `BASE_WEBHOOK_REQUIRE_SIGNATURE=true`.
+- Mật khẩu người dùng hiện có < 10 ký tự vẫn đăng nhập được; chính sách áp dụng khi đặt/đổi mật khẩu.

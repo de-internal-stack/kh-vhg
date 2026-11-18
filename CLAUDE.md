@@ -5,6 +5,8 @@ PWA offline-first cho QC. UI nghiệp vụ là prototype đã được duyệt, 
 
 ## Quy tắc
 - **Không** đổi nghiệp vụ/biểu mẫu trong `legacy/app.js` nếu không được yêu cầu. Khi sửa, giữ `esc()` cho mọi dữ liệu người dùng chèn vào HTML.
+- CSP Production **không** cho inline script. Thuộc tính `on*=""` chỉ được là lời gọi hàm thuần: `fn('id',1,this.value)` / `event.stopPropagation();fn(...)` (chạy qua `src/core/inline-handlers.ts`). Logic (if, gán, setTimeout, arrow…) phải đưa vào hàm có tên. Không đưa dữ liệu tự do vào chuỗi JS trong `onclick` — dùng `data-*` + `this.dataset.x`. Không dùng `<script>` inline.
+- Quyền đọc bản ghi khi push dùng chung `canViewRecord()` (`sync/pull.ts`) với luồng pull — sửa phạm vi xem ở một chỗ.
 - UI chỉ được ghi dữ liệu bằng cách sửa object trong `DB` rồi gọi `saveDB()`. Không ghi IndexedDB/localStorage trực tiếp từ UI.
 - Ảnh: chỉ qua `pickPhotos(cb)`; URL dạng `/files/<uuid>/full`. Không bao giờ lưu base64 (server từ chối).
 - Mã bản ghi mới: `window.__vhg.newId(prefix)`.
