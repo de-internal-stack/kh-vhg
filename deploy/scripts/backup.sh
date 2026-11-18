@@ -18,7 +18,8 @@ $COMPOSE exec -T postgres pg_dump -U vhgqc -d vhgqc -Fc --no-owner > "$DEST/db.d
 $COMPOSE exec -T postgres pg_dump -U vhgqc -d vhgqc --schema-only > "$DEST/schema.sql"
 
 echo "[$STAMP] 2/3 Object storage copy"
-NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($COMPOSE ps -q api)")
+# The object store sits on the internal "data" network only.
+NET=$(docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$($COMPOSE ps -q s3)")
 docker run --rm --network "$NET" -v "$DEST:/backup" \
   -e RCLONE_CONFIG_SRC_TYPE=s3 -e RCLONE_CONFIG_SRC_PROVIDER=Other \
   -e RCLONE_CONFIG_SRC_ENDPOINT="${S3_ENDPOINT:-http://s3:8333}" \
