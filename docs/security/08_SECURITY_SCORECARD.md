@@ -70,3 +70,7 @@ Thay đổi so với lần chấm sau Phase 4:
 
 **Tổng: 77 → ≈ 80/100** (12·88 + 18·86 + 12·80 + 12·84 + 8·80 + 8·72 + 5·80 + 8·75 + 5·70 + 5·78 + 4·75 + 3·65 = 8 023 / 100).
 Kết luận vẫn là **CONDITIONAL GO**, với cùng các điều kiện như trong [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md) mục 6.
+
+## Chấm lại sau P3 — 2026-11-19
+Authentication 88 → **94** (MFA bắt buộc cho admin, mã khôi phục, chống dùng lại mã); Backend/API 84 → **87** (rate limit theo phiên); Data Protection 72 → **78** (retention, tài liệu NĐ13); Logging 70 → **72** (audit retention). Các nhóm khác giữ nguyên.
+**Tổng ≈ 82/100** (12·94 + 18·86 + 12·80 + 12·87 + 8·80 + 8·78 + 5·80 + 8·75 + 5·72 + 5·78 + 4·75 + 3·65 = 8 223 / 100). Kết luận vẫn là **CONDITIONAL GO**, cùng các điều kiện như trước.

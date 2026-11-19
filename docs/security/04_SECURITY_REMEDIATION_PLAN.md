@@ -107,3 +107,26 @@ P0 ≈ 6–8d · P1 ≈ 9–11d · P2 ≈ 6–8d.
 **Sự cố trong quá trình làm P2 (2026-11-18 ~18:20):** một lượt E2E chạy trong tiến trình shell mới, không có `DATABASE_URL`, nên `reset-demo` đã TRUNCATE **DB dev `vhgqc`**. Không có backup ngay trước sự cố; chủ dự án chọn tự khôi phục. Đã thêm chốt chặn (`5528720`): `reset-demo` chỉ chạy trên DB có tên kết thúc `_test`/`_qa`/`_e2e`, E2E bắt buộc có `DATABASE_URL`.
 
 **Kết quả sau P2:** API 63/63, Web 21/21, E2E 27/27 (desktop + mobile, dưới CSP Production). `npm audit --omit=dev`: còn 1 HIGH đã chấp nhận (deepmerge-ts, chỉ CLI).
+
+## Nhật ký thực hiện P3 — 2026-11-19
+
+| Task | Trạng thái | Commit | Ghi chú |
+|---|---|---|---|
+| P3-a MFA (TOTP) | ✅ Done | `3ebf82d` | TOTP RFC 6238 viết trên `node:crypto`; secret mã hoá AES-GCM bằng `MFA_KEY`; chống dùng lại mã; 10 mã khôi phục; đăng nhập 2 bước; `MFA_REQUIRED_ROLES` (compose mặc định `admin`); admin đặt lại 2FA được. Test API 2, E2E 1. Sửa luôn lỗi hồi quy của P1-8 (trang Cài đặt đọc `/api/health`) |
+| P3-b rate limit theo phiên | ✅ Done | `28ae107` | push 60/phút, pull 120/phút theo phiên. Test 1 |
+| P3-c retention + NĐ13 | ✅ Done (kỹ thuật) | `47c6105` | `scripts/retention.ts`, `10_DATA_PROTECTION.md`. Các mục pháp lý cần doanh nghiệp xác nhận |
+| P3-d Semgrep | ✅ Thêm vào CI | `ef80bec` | **Chưa chạy** (repo chưa lên GitHub; không chạy cục bộ vì ổ C gần đầy) |
+| P3-e SeaweedFS chỉ quyền trên bucket ứng dụng | ⏸ Chưa xác minh | — | Thay đổi để trong `docs/security/pending-p3e-seaweedfs-bucket-scope.patch`. Docker daemon trên máy dev ngừng phản hồi lúc kiểm thử, nên **chưa commit** cấu hình hạ tầng chưa được thử. Áp dụng: `git apply`, rồi kiểm tra lần khởi động đầu (API tạo bucket) trên stack riêng |
+
+### Đánh giá các hạng mục P3 chưa làm (đề xuất, chờ quyết định)
+
+| Hạng mục | Đánh giá | Đề xuất |
+|---|---|---|
+| Nâng prisma 7 (loại `deepmerge-ts` HIGH) | Nâng cấp lớn: đổi cách cấu hình (`prisma.config.ts`), driver adapter, tạo client. Rủi ro hồi quy toàn bộ tầng dữ liệu; lỗ hổng hiện chỉ ảnh hưởng CLI | Làm thành một dự án riêng, có branch và chạy lại đầy đủ API/E2E/backup-restore; theo dõi bản vá 6.x |
+| Mã hoá IndexedDB trên thiết bị | Cần khoá không lưu cùng dữ liệu (dẫn xuất từ mật khẩu, hoặc WebAuthn/PRF). Xung đột với yêu cầu mở app offline không cần mật khẩu trong 7 ngày | Quyết định nghiệp vụ trước: nếu máy dùng chung là rủi ro chính thì dùng MDM/khoá màn hình và giữ "xoá dữ liệu khi đăng xuất" mặc định (đã làm) |
+| Bỏ `style-src 'unsafe-inline'` | Hàng trăm thuộc tính `style=""` trong UI legacy; rủi ro CSS injection thấp vì đã escape | Để lại; xử lý dần khi refactor UI |
+| JWT cho filer/volume SeaweedFS | Đã cô lập mạng (P1-6); JWT cần thêm `security.toml` và quản lý khoá | Hoặc dùng S3 managed (AWS/R2…) ở Production, tắt SeaweedFS |
+| SSO | Cần IdP của doanh nghiệp (Google Workspace / Microsoft Entra) | Làm khi có thông tin IdP |
+| Pentest / DAST độc lập | Cần đơn vị hoặc người thực hiện được cấp phép, chạy trên staging | Đặt lịch trước hoặc ngay sau go-live |
+
+**Kết quả kiểm thử sau P3:** API 67/67, Web 21/21, E2E 28/28 (dưới CSP Production).
