@@ -68,5 +68,5 @@ Thay đổi so với lần chấm sau Phase 4:
 | Logging & Monitoring (5%) | 55 | **70** | Request id, cảnh báo bất thường |
 | Các nhóm khác | giữ nguyên | | |
 
-**Tổng: 77 → ≈ 81/100** (12·88 + 18·86 + 12·80 + 12·84 + 8·80 + 8·72 + 5·80 + 8·75 + 5·70 + 5·78 + 4·75 + 3·65 = 8 071 / 100).
+**Tổng: 77 → ≈ 80/100** (12·88 + 18·86 + 12·80 + 12·84 + 8·80 + 8·72 + 5·80 + 8·75 + 5·70 + 5·78 + 4·75 + 3·65 = 8 023 / 100).
 Kết luận vẫn là **CONDITIONAL GO**, với cùng các điều kiện như trong [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md) mục 6.
