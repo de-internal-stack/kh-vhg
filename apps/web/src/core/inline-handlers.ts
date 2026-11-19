@@ -22,7 +22,7 @@ type Ref = { k: 'ref'; root: 'this' | 'event'; path: string[] };
 type Arg = Lit | Ref;
 interface Call { root: 'window' | 'this' | 'event'; path: string[]; args: Arg[] }
 
-const EVENTS = ['click', 'change', 'input', 'toggle', 'focus', 'blur', 'submit', 'keydown'] as const;
+const EVENTS = ['click', 'mousedown', 'change', 'input', 'toggle', 'focus', 'blur', 'submit', 'keydown'] as const;
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
 /** Methods callable on `this` / `event` (receiver path, method). */
 const DOM_METHODS = new Set(['stopPropagation', 'preventDefault', 'stopImmediatePropagation', 'focus', 'blur', 'select', 'toggle', 'add', 'remove']);

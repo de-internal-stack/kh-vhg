@@ -6,22 +6,48 @@ import { bindSecurityCard, securityCardHtml } from './mfa';
 
 type Ctx = { local: UserDB; sync: SyncEngine; user: { id: string } };
 interface AdminUser { id: string; username: string; name: string; role: string; org: string | null; active: boolean; mfaEnabled?: boolean }
-interface SystemInfo { status: string; db: boolean; storage: boolean; storageDriver: string; mfaAvailable: boolean; mfaRequiredRoles: string[] }
+interface SystemInfo { status: string; db?: boolean; storage?: boolean; storageDriver?: string; mfaAvailable: boolean; mfaRequiredRoles: string[] }
 const ROLE = { admin: 'Admin', lead: 'Lead QC', qc: 'QC', mer: 'Merchandiser' } as Record<string, string>;
 
 export function installSettings(ctx: Ctx) {
   (window as unknown as { renderSettings: () => void }).renderSettings = () => render(ctx);
 }
 
+/** Never leave the page on "Đang tải…": any failure while building it shows an error card instead. */
 async function render(ctx: Ctx) {
+  try {
+    await renderPage(ctx);
+  } catch (e) {
+    console.error('settings render failed', e);
+    setPage('Cài đặt', `<div class="card"><div class="empty-state"><p>Không tải được trang Cài đặt: ${esc((e as Error)?.message ?? e)}</p></div></div>`);
+  }
+}
+
+/** Tolerate a missing/partial /admin/system response (older API, proxy error page, etc.). */
+export function normalizeSystem(raw: unknown): SystemInfo | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    status: typeof r.status === 'string' ? r.status : '',
+    db: typeof r.db === 'boolean' ? r.db : undefined,
+    storage: typeof r.storage === 'boolean' ? r.storage : undefined,
+    storageDriver: typeof r.storageDriver === 'string' ? r.storageDriver : undefined,
+    mfaAvailable: r.mfaAvailable === true,
+    mfaRequiredRoles: Array.isArray(r.mfaRequiredRoles) ? r.mfaRequiredRoles.filter((x): x is string => typeof x === 'string') : [],
+  };
+}
+
+const okText = (v: boolean | undefined) => (v === undefined ? 'Không xác định' : v ? 'OK' : 'Lỗi');
+
+async function renderPage(ctx: Ctx) {
   setPage('Cài đặt', `<div class="card"><div class="empty-state"><p>Đang tải…</p></div></div>`);
   let users: AdminUser[] = [];
   // Production hides infrastructure details on the public /api/health: admins read /admin/system.
   let health: SystemInfo | null = null;
   try {
     [users, health] = await Promise.all([
-      api<{ users: AdminUser[] }>('/api/v1/admin/users').then((r) => r.users),
-      api<SystemInfo>('/api/v1/admin/system').catch(() => null),
+      api<{ users: AdminUser[] }>('/api/v1/admin/users').then((r) => (Array.isArray(r?.users) ? r.users : [])),
+      api<unknown>('/api/v1/admin/system').then(normalizeSystem, () => null),
     ]);
   } catch (e) {
     setPage('Cài đặt', `<div class="card"><div class="empty-state"><p>${esc(e instanceof ApiError && e.kind === 'network' ? 'Quản lý tài khoản cần kết nối mạng.' : (e as Error).message)}</p></div></div>`);
@@ -40,11 +66,11 @@ async function render(ctx: Ctx) {
     <div class="card"><div class="set-head"><b>Tài khoản (${users.length})</b><button class="btn btn-primary btn-sm" id="u-new">+ Thêm tài khoản</button></div>
       <div class="tbl-wrap"><table class="tbl-stack"><thead><tr><th>Tên</th><th>Đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>2FA</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="ss-note">Đổi vai trò hoặc khoá tài khoản sẽ đăng xuất người đó trên mọi thiết bị; thiết bị đang offline sẽ bị kiểm tra lại quyền khi có mạng.</p></div>
-    ${health?.mfaAvailable ? securityCardHtml(users.find((u) => u.id === ctx.user.id) ?? {}, (health.mfaRequiredRoles ?? []).includes('admin')) : ''}
+    ${health?.mfaAvailable ? securityCardHtml(users.find((u) => u.id === ctx.user.id) ?? {}, health.mfaRequiredRoles.includes('admin')) : ''}
     <div class="card" style="margin-top:14px"><b>Hệ thống</b>
-      <div class="info-row"><span class="info-label">Máy chủ</span><span class="info-value">${health ? (health.status === 'ok' ? 'Hoạt động' : 'Có lỗi') : 'Không truy cập được'}</span></div>
-      <div class="info-row"><span class="info-label">Cơ sở dữ liệu</span><span class="info-value">${health?.db ? 'OK' : 'Lỗi'}</span></div>
-      <div class="info-row"><span class="info-label">Kho ảnh</span><span class="info-value">${health ? `${health.storageDriver.toUpperCase()} · ${health.storage ? 'OK' : 'Lỗi'}` : '—'}</span></div>
+      <div class="info-row"><span class="info-label">Máy chủ</span><span class="info-value">${health ? (health.status === 'ok' ? 'Hoạt động' : health.status ? 'Có lỗi' : 'Không xác định') : 'Không truy cập được'}</span></div>
+      <div class="info-row"><span class="info-label">Cơ sở dữ liệu</span><span class="info-value">${health ? okText(health.db) : '—'}</span></div>
+      <div class="info-row"><span class="info-label">Kho ảnh</span><span class="info-value">${health ? `${esc(health.storageDriver ? health.storageDriver.toUpperCase() : 'Không xác định')} · ${okText(health.storage)}` : '—'}</span></div>
       <div class="info-row"><span class="info-label">Phiên bản</span><span class="info-value">vhg-qc ${esc(__APP_VERSION__)}</span></div>
       <div class="info-row"><span class="info-label">Xác thực 2 lớp</span><span class="info-value">${health ? (health.mfaAvailable ? `Sẵn sàng${health.mfaRequiredRoles.length ? ` · bắt buộc: ${esc(health.mfaRequiredRoles.join(', '))}` : ''}` : 'Chưa cấu hình (MFA_KEY)') : '—'}</span></div>
     </div>`);

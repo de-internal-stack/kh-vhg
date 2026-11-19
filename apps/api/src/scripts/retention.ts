@@ -25,7 +25,7 @@ export const RETENTION = {
 
 const ago = (d: number) => new Date(Date.now() - d * 86400_000);
 
-export async function runRetention(dry = process.env.RETENTION_DRY_RUN === 'true') {
+export async function runRetention(dry = process.env.RETENTION_DRY_RUN === 'true'): Promise<{ dryRun: boolean } & Record<string, number | boolean>> {
   const out: Record<string, number> = {};
   const exec = async (name: string, count: () => Promise<number>, apply: () => Promise<number>) => {
     out[name] = dry ? await count() : await apply();

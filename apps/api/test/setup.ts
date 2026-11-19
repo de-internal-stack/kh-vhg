@@ -22,7 +22,8 @@ if (process.env.TEST_STORAGE_DRIVER === 's3') TEST_ENV.STORAGE_DRIVER = 's3';
 Object.assign(process.env, TEST_ENV);
 
 let migrated = false;
-export async function freshApp(): Promise<FastifyInstance> {
+/** `overrides` patch the loaded config, e.g. `{ NODE_ENV: 'production' }` to exercise production-only behaviour. */
+export async function freshApp(overrides: Partial<import('../src/config.js').Config> = {}): Promise<FastifyInstance> {
   if (!migrated) {
     execSync('npx prisma migrate deploy', { cwd: ROOT, env: { ...process.env }, stdio: 'pipe' });
     migrated = true;
@@ -32,7 +33,7 @@ export async function freshApp(): Promise<FastifyInstance> {
   const { loadConfig } = await import('../src/config.js');
   const { createStorage } = await import('../src/storage/index.js');
   const { buildApp } = await import('../src/app.js');
-  const cfg = loadConfig();
+  const cfg = { ...loadConfig(), ...overrides };
   const storage = createStorage(cfg);
   await storage.init();
   return buildApp(cfg, storage);
