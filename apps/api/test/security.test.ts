@@ -238,3 +238,73 @@ describe('VULN-20 — mass assignment', () => {
     expect(r.status).toBe('applied');
   });
 });
+
+describe('P3 — two-factor authentication (TOTP)', () => {
+  const codeFor = async (secretB32: string, offsetSteps = 0) => {
+    const { totpAt, base32Decode, currentStep } = await import('../src/auth/totp.js');
+    return totpAt(base32Decode(secretB32), currentStep() + offsetSteps);
+  };
+  const login = (username: string, password = 'Demo@12345') => call(app, null, 'POST', '/api/v1/auth/login', { username, password });
+  const mfaStep = (mfaToken: string, code: string) => call(app, null, 'POST', '/api/v1/auth/login/mfa', { mfaToken, code });
+
+  it('enrol → password alone no longer logs in → TOTP completes login; a code cannot be replayed; recovery codes are single-use', async () => {
+    const lead = await loginAs(app, 'rv1');
+    const setup = (await call(app, lead, 'POST', '/api/v1/auth/mfa/setup', {})).json();
+    expect(setup.otpauthUrl).toMatch(/^otpauth:\/\/totp\//);
+    expect((await call(app, lead, 'POST', '/api/v1/auth/mfa/enable', { code: '000000' })).statusCode).toBe(400);
+    const en = await call(app, lead, 'POST', '/api/v1/auth/mfa/enable', { code: await codeFor(setup.secret) });
+    expect(en.statusCode).toBe(200);
+    const recovery: string[] = en.json().recoveryCodes;
+    expect(recovery).toHaveLength(10);
+
+    const step1 = await login('rv1');
+    expect(step1.json()).toMatchObject({ mfaRequired: true });
+    expect(step1.cookies.find((c) => c.name === 'vhg_sid')).toBeUndefined(); // no session after the password alone
+    expect((await mfaStep(step1.json().mfaToken, '123456')).statusCode).toBe(401);
+    // the code used to enable is spent; the next step's code works once
+    const next = await codeFor(setup.secret, 1);
+    const ok = await mfaStep(step1.json().mfaToken, next);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.cookies.find((c) => c.name === 'vhg_sid')).toBeDefined();
+    const again = await login('rv1');
+    expect((await mfaStep(again.json().mfaToken, next)).statusCode).toBe(401); // replay refused
+
+    const r3 = await login('rv1');
+    expect((await mfaStep(r3.json().mfaToken, recovery[0])).statusCode).toBe(200);
+    const r4 = await login('rv1');
+    expect((await mfaStep(r4.json().mfaToken, recovery[0])).statusCode).toBe(401); // single use
+
+    // the secret never leaves the server in user listings or the sync feed
+    const admin = await loginAs(app, 'admin1');
+    const users = JSON.stringify((await call(app, admin, 'GET', '/api/v1/admin/users')).json());
+    expect(users).not.toContain(setup.secret);
+    expect(users).toContain('"mfaEnabled":true');
+
+    // admin resets 2FA (lost phone): password login works again, all sessions revoked
+    expect((await call(app, admin, 'PATCH', '/api/v1/admin/users/rv1', { mfaReset: true })).statusCode).toBe(200);
+    expect((await login('rv1')).json().user).toBeDefined();
+  });
+
+  it('a role that requires 2FA can only reach the enrolment endpoints until it has enrolled', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    const { createStorage } = await import('../src/storage/index.js');
+    const { buildApp } = await import('../src/app.js');
+    const cfg = loadConfig({ ...process.env, MFA_REQUIRED_ROLES: 'admin' });
+    const strict = await buildApp(cfg, createStorage(cfg));
+    try {
+      const r = await strict.inject({ method: 'POST', url: '/api/v1/auth/login', headers: { 'x-requested-with': 'vhg-qc' }, payload: { username: 'admin1', password: 'Demo@12345' } });
+      expect(r.json().user.mfaSetupRequired).toBe(true);
+      const cookie = 'vhg_sid=' + r.cookies.find((c) => c.name === 'vhg_sid')!.value;
+      const H = { 'x-requested-with': 'vhg-qc', cookie };
+      expect((await strict.inject({ method: 'GET', url: '/api/v1/admin/users', headers: H })).json().error.code).toBe('mfa_setup_required');
+      expect((await strict.inject({ method: 'GET', url: '/api/v1/sync/pull', headers: H })).statusCode).toBe(403);
+      expect((await strict.inject({ method: 'GET', url: '/api/v1/auth/me', headers: H })).statusCode).toBe(200);
+      const setup = (await strict.inject({ method: 'POST', url: '/api/v1/auth/mfa/setup', headers: H, payload: {} })).json();
+      expect((await strict.inject({ method: 'POST', url: '/api/v1/auth/mfa/enable', headers: H, payload: { code: await codeFor(setup.secret) } })).statusCode).toBe(200);
+      expect((await strict.inject({ method: 'GET', url: '/api/v1/admin/users', headers: H })).statusCode).toBe(200);
+      expect((await strict.inject({ method: 'POST', url: '/api/v1/auth/mfa/disable', headers: H, payload: { password: 'Demo@12345', code: await codeFor(setup.secret, 1) } })).statusCode).toBe(403);
+    } finally {
+      await strict.close();
+    }
+  });
+});

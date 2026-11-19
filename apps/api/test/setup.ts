@@ -15,6 +15,7 @@ export const TEST_ENV = {
   BASE_WEBHOOK_SECRET: 'test-webhook-secret-0123456789',
   ADMIN_PASSWORD: 'Admin@12345',
   DEMO_PASSWORD: 'Demo@12345',
+  MFA_KEY: 'dGVzdC1tZmEta2V5LTAxMjM0NTY3ODlhYmNkZWZnaGk=', // 32 bytes, test only
 };
 // Run the same suite against S3/MinIO: TEST_STORAGE_DRIVER=s3 + S3_* variables.
 if (process.env.TEST_STORAGE_DRIVER === 's3') TEST_ENV.STORAGE_DRIVER = 's3';

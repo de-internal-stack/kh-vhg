@@ -42,6 +42,11 @@ model User {
   // brute-force protection (VULN-09)
   failedLogins Int       @default(0) @map("failed_logins")
   lockedUntil  DateTime? @map("locked_until") @db.Timestamptz(3)
+  // two-factor authentication (P3): AES-GCM encrypted TOTP secret, last accepted step, hashed recovery codes
+  mfaEnabled   Boolean   @default(false) @map("mfa_enabled")
+  mfaSecret    String?   @map("mfa_secret")
+  mfaLastStep  BigInt?   @map("mfa_last_step")
+  mfaRecovery  String[]  @default([]) @map("mfa_recovery")
   version      Int       @default(1)
   seq          BigInt    @default(dbgenerated("nextval('change_seq')"))
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)

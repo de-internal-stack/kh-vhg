@@ -105,7 +105,7 @@ export class UserDB extends Dexie {
 
 /** Device-level metadata (current session), shared with the service worker. */
 export interface SessionInfo {
-  user: { id: string; username: string; name: string; role: string; initials: string; color: string; org: string | null; authVersion: number };
+  user: { id: string; username: string; name: string; role: string; initials: string; color: string; org: string | null; authVersion: number; mfaEnabled?: boolean; mfaSetupRequired?: boolean };
   lastVerifiedAt: number;
   offlineDays: number;
 }

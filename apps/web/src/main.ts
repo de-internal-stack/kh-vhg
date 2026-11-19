@@ -17,6 +17,7 @@ import { mountSyncChip, openSyncSheet } from './ui/sync-ui';
 import { installSettings } from './ui/settings';
 import { confirmLogout } from './ui/logout';
 import { installInlineHandlers } from './core/inline-handlers';
+import { enrolMfa, loginWithMfa } from './ui/mfa';
 
 // Production CSP has no 'unsafe-inline': run the legacy on*="" handlers through the safe interpreter.
 installInlineHandlers();
@@ -64,6 +65,20 @@ const autosave = () => {
 document.addEventListener('input', autosave, true);
 document.addEventListener('change', autosave, true);
 addEventListener('pagehide', () => ctx?.store.commit().catch(() => undefined));
+
+/**
+ * Roles that require two-factor authentication must enrol before the app opens (the server refuses
+ * every other API until then). Cancelling signs out. Returns the refreshed session, or null.
+ */
+async function ensureMfaEnrolled(s: auth.SessionInfoT): Promise<auth.SessionInfoT | null> {
+  if (!s.user.mfaSetupRequired) return s;
+  if (!(await enrolMfa({ required: true }))) {
+    await auth.logoutServer();
+    return null;
+  }
+  const r = await auth.restore();
+  return r.status === 'online' ? r.session : null;
+}
 
 async function startSession(session: { user: auth.User }, opts: { offline?: boolean; resync?: boolean } = {}) {
   const local = new UserDB(session.user.id);
@@ -144,7 +159,7 @@ function openReloginModal() {
     ev.preventDefault();
     const err = document.getElementById('rl-err')!;
     try {
-      await auth.login(ctx!.user.username, (document.getElementById('rl-pw') as HTMLInputElement).value);
+      if (!(await loginWithMfa(ctx!.user.username, (document.getElementById('rl-pw') as HTMLInputElement).value))) return;
       closeModal();
       document.getElementById('relogin-bar')?.remove();
       ctx!.sync.state.sessionExpired = false;
@@ -176,7 +191,10 @@ function setupLoginForm(note?: string) {
     btn.disabled = true;
     btn.textContent = 'Đang đăng nhập…';
     try {
-      const s = await auth.login(u, p);
+      const first = await loginWithMfa(u, p);
+      if (!first) return; // 2FA prompt cancelled
+      const s = await ensureMfaEnrolled(first);
+      if (!s) return;
       (document.getElementById('login-password') as HTMLInputElement).value = '';
       await clearFileCache(); // a previous user's session may have ended without a logout
       await startSession(s);
@@ -199,7 +217,11 @@ async function boot() {
   } catch {
     res = { status: 'none' };
   }
-  if (res.status === 'online') await startSession(res.session, { resync: res.roleChanged });
+  if (res.status === 'online') {
+    const s = await ensureMfaEnrolled(res.session);
+    if (s) await startSession(s, { resync: res.roleChanged });
+    else document.getElementById('login-screen')!.style.display = 'grid';
+  }
   else if (res.status === 'offline') await startSession(res.session, { offline: true });
   else {
     document.getElementById('login-screen')!.style.display = 'grid';

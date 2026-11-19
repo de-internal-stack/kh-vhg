@@ -100,6 +100,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
       BASE_WEBHOOK_REQUIRE_SIGNATURE: ${BASE_WEBHOOK_REQUIRE_SIGNATURE:-false}
+      # Two-factor authentication: key encrypting TOTP secrets, and roles that must use 2FA.
+      MFA_KEY: ${MFA_KEY:?set MFA_KEY in deploy/.env (openssl rand -base64 32)}
+      MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-admin}
       LOG_LEVEL: info
     depends_on:
       db-roles: { condition: service_completed_successfully }

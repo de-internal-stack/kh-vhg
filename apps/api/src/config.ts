@@ -37,6 +37,10 @@ const schema = z.object({
   TRUST_PROXY: z.string().default('loopback').transform((v): boolean | string => (v === 'false' ? false : v === 'true' ? true : v)),
   LOGIN_RATE_MAX: z.coerce.number().int().positive().default(10),
   COOKIE_SECURE: bool('true'),
+  /** Base64 32-byte key encrypting TOTP secrets at rest (openssl rand -base64 32). Empty = 2FA unavailable. */
+  MFA_KEY: z.string().default(''),
+  /** Roles that must use two-factor authentication (comma-separated, e.g. 'admin' or 'admin,lead'). */
+  MFA_REQUIRED_ROLES: z.string().default('').transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean)),
   /** Serve Swagger UI at /api/docs in production (default off; always on in dev/test). */
   API_DOCS: bool('false'),
   // Shared secret for the Base Service PO webhook (≥ 24 chars). Empty = webhook disabled.

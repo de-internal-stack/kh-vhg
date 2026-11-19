@@ -15,6 +15,7 @@ export interface AuthUser {
   color: string;
   org: string | null;
   authVersion: number;
+  mfaEnabled: boolean;
   /** id of the session that authenticated this request (never sent to clients) */
   sessionId?: string;
 }
@@ -60,7 +61,7 @@ export async function resolveSession(token: string | undefined, days: number, ma
     });
   }
   const u = s.user;
-  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion, sessionId: s.id };
+  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion, mfaEnabled: u.mfaEnabled, sessionId: s.id };
 }
 
 /** Sessions of a user (no token material). */
@@ -92,5 +93,5 @@ export function clearSessionCookie(reply: FastifyReply, secure: boolean) {
 }
 
 export function publicUser(u: AuthUser) {
-  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion };
+  return { id: u.id, username: u.username, name: u.name, role: u.role, initials: u.initials, color: u.color, org: u.org, authVersion: u.authVersion, mfaEnabled: u.mfaEnabled };
 }

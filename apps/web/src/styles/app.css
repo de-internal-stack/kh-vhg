@@ -112,3 +112,11 @@ img.img-missing { background: var(--surface-3); }
 @media (max-width: 360px) {
   .topbar button.sync { max-width: 34vw; }
 }
+
+/* Two-factor authentication dialogs (src/ui/mfa.ts) */
+.mfa-steps { margin: 8px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.mfa-steps li { margin-bottom: 8px; }
+.mfa-secret { margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: var(--bg, #f4f6f5); word-break: break-all; }
+.mfa-secret code { font-size: 15px; letter-spacing: .04em; }
+.mfa-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+.mfa-codes code { padding: 6px 8px; border-radius: 6px; background: var(--bg, #f4f6f5); text-align: center; font-size: 14px; }
