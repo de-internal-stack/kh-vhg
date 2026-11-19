@@ -64,7 +64,7 @@ async function renderPage(ctx: Ctx) {
         ${u.id === ctx.user.id ? '' : `<button class="btn btn-outline btn-sm" data-active="${esc(u.id)}" data-v="${u.active ? '0' : '1'}">${u.active ? 'Khoá' : 'Mở khoá'}</button>`}</div></td></tr>`).join('');
   setPage('Cài đặt', `
     <div class="card"><div class="set-head"><b>Tài khoản (${users.length})</b><button class="btn btn-primary btn-sm" id="u-new">+ Thêm tài khoản</button></div>
-      <div class="tbl-wrap"><table class="tbl-stack"><thead><tr><th>Tên</th><th>Đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>2FA</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tbl-wrap"><table class="tbl-stack set-users"><thead><tr><th>Tên</th><th>Đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>2FA</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="ss-note">Đổi vai trò hoặc khoá tài khoản sẽ đăng xuất người đó trên mọi thiết bị; thiết bị đang offline sẽ bị kiểm tra lại quyền khi có mạng.</p></div>
     ${health?.mfaAvailable ? securityCardHtml(users.find((u) => u.id === ctx.user.id) ?? {}, health.mfaRequiredRoles.includes('admin')) : ''}
     <div class="card" style="margin-top:14px"><b>Hệ thống</b>

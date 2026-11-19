@@ -159,7 +159,8 @@ export function mapBaseServicePayload(p: J): MapResult {
       const l = baseLine(r, detailKeys.length > 1 ? label : '');
       if (l) lines.push(l);
       else if (str(r[0]) || str(r[1])) problems.push(`${id}: ${label} dòng ${i + 1} không đọc được số lượng`);
-      else if (str(r[8]) !== '') customFields.push({ label: `Tổng thành tiền (${label})`, value: str(r[8]) });
+      // Totals row of the detail table (AMOUNT column is USD per the Base headers).
+      else if (str(r[8]) !== '') customFields.push({ label: detailKeys.length > 1 ? `Tổng thành tiền PO lines – ${label}` : 'Tổng thành tiền PO lines', value: usd(str(r[8])) });
     });
   }
   for (const k of keys) if (!isDetailKey(k)) customFields.push(baseCustomField(k, p[k]));
@@ -196,7 +197,12 @@ function labelOf(key: string): string {
   const t = slug.replace(/_+/g, ' ').trim();
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-const isDetailKey = (k: string) => /detail|chi_tiet/.test(k);
+/** "54100.5" → "54,100.50 USD"; anything non-numeric is returned unchanged. */
+function usd(v: string): string {
+  const n = Number(v.replace(/,/g, ''));
+  return v.trim() !== '' && Number.isFinite(n) ? `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` : v;
+}
+const isDetailKey =(k: string) => /detail|chi_tiet/.test(k);
 const cut = (v: string, n = 4000) => v.slice(0, n);
 
 /** Sub-fields of a Base reference record {title, vals:[{id,name,value}]} (non-empty, without the name echo). */
@@ -233,6 +239,10 @@ function baseCustomField(key: string, raw: unknown): CustomField {
   if (Array.isArray(v)) {
     const flat = (v.flat(3) as unknown[]).map((x) => (isObj(x) ? str(x.name ?? x.title ?? x.url ?? x.value) : str(x))).filter(Boolean);
     return { label, value: cut(flat.join(', ')) };
+  }
+  if (typeof v === 'string' && /amount|tien/.test(key)) {
+    const m = /^\s*([\d.,]+)\s*(usd)?\s*$/i.exec(v);
+    if (m) return { label, value: usd(m[1]) };
   }
   return { label, value: cut(isObj(v) ? JSON.stringify(v) : str(v)) };
 }
