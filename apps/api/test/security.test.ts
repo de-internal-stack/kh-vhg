@@ -308,3 +308,16 @@ describe('P3 — two-factor authentication (TOTP)', () => {
     }
   });
 });
+
+describe('P3 — per-session rate limit on sync', () => {
+  it('one session flooding /sync/push is throttled without affecting other users', async () => {
+    const { PUSH_RATE } = await import('../src/sync/routes.js');
+    const flood = await loginAs(app, 'qc3');
+    const other = await loginAs(app, 'qc4');
+    const codes: number[] = [];
+    for (let i = 0; i <= PUSH_RATE.max; i++) codes.push((await call(app, flood, 'POST', '/api/v1/sync/push', { mutations: [] })).statusCode);
+    expect(codes.slice(0, PUSH_RATE.max).every((c) => c === 200)).toBe(true);
+    expect(codes.at(-1)).toBe(429);
+    expect((await call(app, other, 'POST', '/api/v1/sync/push', { mutations: [] })).statusCode).toBe(200);
+  });
+});
