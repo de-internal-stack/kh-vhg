@@ -184,7 +184,7 @@ function doSearch(q){
   document.getElementById('spop')?.remove();q=(q||'').trim().toLowerCase();if(!q)return;
   const res=[];
   (typeof POS!=='undefined'?POS:[]).forEach(p=>{if((p.id+' '+(p.product||'')+' '+(p.factory||'')).toLowerCase().includes(q))res.push({t:p.id,s:(p.product||'')+' · '+(p.factory||''),go:()=>{navigate('pos');}});});
-  DB.inspections.forEach(i=>{if((i.id+' '+i.poId+' '+i.type).toLowerCase().includes(q))res.push({t:i.id+' · '+(TYPES[i.type]?.code||'')+' '+i.type,s:i.poId+' · '+getUser(i.assignedTo).name,go:()=>showInspDetail(i.id)});});
+  DB.inspections.forEach(i=>{if((i.id+' '+i.poId+' '+i.type).toLowerCase().includes(q))res.push({t:i.id+' · '+(TYPES[i.type]?.name||i.type),s:i.poId+' · '+getUser(i.assignedTo).name,go:()=>showInspDetail(i.id)});});
   DB.ncrs.forEach(n=>{if((n.id+' '+n.poId+' '+(n.desc||'')).toLowerCase().includes(q))res.push({t:n.id,s:n.poId+' · '+(n.desc||'').slice(0,60),go:()=>{navigate('ncr');}});});
   const box=document.createElement('div');box.className='spop';box.id='spop';
   box.innerHTML=res.length?res.slice(0,12).map((r,k)=>`<div class="sp-it" data-k="${k}">${esc(r.t)}<small>${esc(r.s)}</small></div>`).join(''):'<div class="sp-it">Không tìm thấy</div>';
@@ -1107,7 +1107,7 @@ function renderInspForm(id){
   const total = ins.checklistItems.length;
   const pct = total?Math.round(answered/total*100):0;
 
-  document.getElementById('page-title').textContent = `${TYPES[ins.type]?.code} ${ins.type} · ${ins.poId}`;document.getElementById('page-sub').textContent=getPO(ins.poId).product||'';
+  document.getElementById('page-title').textContent = `${TYPES[ins.type]?.name||ins.type} · ${ins.poId}`;document.getElementById('page-sub').textContent=getPO(ins.poId).product||'';
   document.getElementById('header-actions').innerHTML = `<span style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">${answered}/${total}</strong> đã đánh giá</span>`;
 
   const items = ins.checklistItems.map((item,idx)=>`
@@ -1329,7 +1329,7 @@ function renderPhotos(){
   const tiles = approved.flatMap(ins=>{
     const colors = ['#dbeafe','#dcfce7','#fef3c7','#ede9fe','#fce7f3'];
     return [0,1].map((j,k)=>`<div class="photo-tile" style="background:${colors[(approved.indexOf(ins)+k)%colors.length]}">
-      📷<br>${TYPES[ins.type]?.code} ${esc(ins.type)}<br>${esc(ins.poId)}<br>${fmtDate(ins.approvedAt)}</div>`);
+      📷<br>${esc(TYPES[ins.type]?.name||ins.type)}<br>${esc(ins.poId)}<br>${fmtDate(ins.approvedAt)}</div>`);
   }).join('');
   setPage('Hình ảnh QC', `<div class="photo-grid">${tiles}</div>`);
 }
@@ -2700,194 +2700,6 @@ window.ensureDB=function(){
 };
 
 
-// ═══════════════ MOBILE QC (PWA) ═══════════════
-// Vai QC trên màn ≤640px dùng giao diện mobile riêng (thanh tab dưới, phiếu kiểm bấm tại dòng, sheet ghi lỗi).
-// Đọc/ghi thẳng DB.inspections như bản web; nộp phiếu qua window.submitInsp để giữ mọi luật kiểm tra.
-// Phiếu WW (lưới theo mã) và PHL (ảnh công đoạn) chưa có form mobile → mở form đầy đủ của bản web.
-(function(){
-const MP={
- inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
- file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/>',
- alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
- user:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/>',
- right:'<path d="m9 18 6-6-6-6"/>',left:'<path d="m15 18-6-6 6-6"/>',check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
- camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
- off:'<path d="m2 2 20 20"/><path d="M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193"/><path d="M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07"/>',
- pencil:'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
- moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
- ok:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',monitor:'<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
- out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
-};
-const I=n=>`<svg class="mi" viewBox="0 0 24 24" aria-hidden="true">${MP[n]}</svg>`;
-const DAY=86400000;
-const t0=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
-const dueTs=i=>{const d=new Date(i.dueDate);d.setHours(0,0,0,0);return d.getTime()};
-const fmtD=ts=>{const d=new Date(ts);return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`};
-const SEV={critical:'Nghiêm trọng',major:'Lớn',minor:'Nhỏ'};
-const OPEN=['pending','draft','rejected'];
-const FULL_ONLY=['WW','PHL']; // chưa có form mobile
-const GENERIC_DEF=['Trầy xước','Lệch màu','Sai kích thước','Nứt / hở mối ghép','Bám dính kém','Thiếu chi tiết','Đóng gói sai'];
-const kindOf=it=>{const k=it.kind||it.type||'visual';return k==='number'?'num':k};
-const isDoc=ins=>typeof DOC_TYPES!=='undefined'&&DOC_TYPES.includes(ins.type)&&ins.doc;
-const items=ins=>(ins.checklistItems||[]).filter(it=>!it.when||true);
-const answered=it=>{const k=kindOf(it);if(k==='text'||k==='sel')return !!(it.value||it.result);return !!it.result};
-const prog=ins=>{const l=items(ins);return {n:l.filter(answered).length,t:l.length,f:l.filter(i=>i.result==='fail').length}};
-const failOK=it=>it.result!=='fail'||((it.photos||[]).length&&(it.failDesc||'').trim()&&it.severity);
-const mine=()=>DB.inspections.filter(i=>i.assignedTo===ME.id);
-const typeName=k=>(TYPES[k]||{}).name||k, typeCode=k=>(TYPES[k]||{}).code||k;
-const online=()=>navigator.onLine!==false;
-
-function badgeDue(ins){const dd=Math.round((dueTs(ins)-t0())/DAY);
- if(dd<0)return `<span class="m-badge red">Quá hạn ${-dd} ngày</span>`;if(dd===0)return `<span class="m-badge amber">Hạn hôm nay</span>`;return `<span class="m-badge">Hạn ${fmtD(dueTs(ins))}</span>`}
-const STAT={submitted:['Chờ duyệt','teal'],approved:['Đã duyệt','green'],rejected:['Bị trả lại','red'],draft:['Bản nháp',''],pending:['Chờ bắt đầu','']};
-
-function tabs(cur){const w=mine().filter(i=>OPEN.includes(i.status)).length;const n=(typeof visNCRs==='function'?visNCRs():[]).filter(x=>x.status!=='closed').length;
- return `<nav class="m-tabs" aria-label="Điều hướng chính"><a href="#m/work" ${cur==='work'?'aria-current="page"':''}>${I('inbox')}Việc${w?`<span class="dot">${w}</span>`:''}</a><a href="#m/forms" ${cur==='forms'?'aria-current="page"':''}>${I('file')}Phiếu</a><a href="#m/issues" ${cur==='issues'?'aria-current="page"':''}>${I('alert')}Vấn đề${n?`<span class="dot">${n}</span>`:''}</a><a href="#m/me" ${cur==='me'?'aria-current="page"':''}>${I('user')}Tôi</a></nav>`}
-const offBar=()=>online()?'':`<div class="m-bar" role="status">${I('off')}<span>Đang offline. Vẫn kiểm và lưu trên máy bình thường.</span></div>`;
-function row(ins,href){const po=getPO(ins.poId),p=ins.checklistItems?prog(ins):{n:0,f:0,t:0};
- return `<a class="m-row" href="${href||'#m/job/'+ins.id}"><div class="m-code">${typeCode(ins.type)}</div><div class="m"><div class="h">${esc(ins.poId)} · ${esc(po.product)}</div><div class="s">${esc(typeName(ins.type))} · ${esc(po.factory)}</div>
- <div class="b">${href?`<span class="m-badge ${STAT[ins.status][1]}">${STAT[ins.status][0]}</span>`:ins.status==='rejected'?'<span class="m-badge red">Bị trả lại</span>':badgeDue(ins)}${!href&&p.n?`<span class="m-badge">Đang làm ${esc(p.n)}/${esc(p.t)}</span>`:''}${p.f?`<span class="m-badge red">${esc(p.f)} lỗi</span>`:''}</div></div>${I('right')}</a>`}
-
-function vWork(){
- const l=mine().filter(i=>OPEN.includes(i.status)).sort((a,b)=>dueTs(a)-dueTs(b)),t=t0();
- const g=[['Bị trả lại',l.filter(i=>i.status==='rejected'),'danger'],['Quá hạn',l.filter(i=>i.status!=='rejected'&&dueTs(i)<t),'danger'],['Hôm nay',l.filter(i=>i.status!=='rejected'&&dueTs(i)===t),''],['Sắp tới',l.filter(i=>i.status!=='rejected'&&dueTs(i)>t),'']];
- const d=new Date(),wd=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'][d.getDay()];
- return `<main class="m-scr"><h1 class="m-lt">Việc của tôi</h1><p class="m-pad m-sub">${wd}, ${fmtD(d)} · ${esc(l.length)} việc</p>${offBar()}
- ${l.length?g.filter(x=>x[1].length).map(([n,a,c])=>`<h2 class="m-sec ${c}"><span>${n}</span><span>${esc(a.length)}</span></h2>${a.map(i=>row(i)).join('')}`).join(''):`<div class="m-empty"><div class="ico">${I('ok')}</div><h3>Hết việc rồi</h3><p class="m-sub">Khi Lead giao phiếu mới, phiếu sẽ hiện ở đây.</p></div>`}
- </main>${tabs('work')}`}
-
-function vForms(){const l=mine().filter(i=>['submitted','approved'].includes(i.status)).sort((a,b)=>new Date(b.submittedAt||0)-new Date(a.submittedAt||0));
- return `<main class="m-scr"><h1 class="m-lt">Phiếu đã nộp</h1>${offBar()}${l.length?l.map(i=>row(i,'#m/job/'+i.id+'/review')).join(''):`<div class="m-empty"><div class="ico">${I('file')}</div><h3>Chưa nộp phiếu nào</h3><p class="m-sub">Phiếu bạn nộp sẽ nằm ở đây kèm trạng thái duyệt.</p></div>`}</main>${tabs('forms')}`}
-
-function vIssues(){const l=(typeof visNCRs==='function'?visNCRs():[]).slice().sort((a,b)=>(a.status==='closed')-(b.status==='closed'));
- const st={open:['Đang mở','red'],'in-progress':['Đang xử lý','amber'],closed:['Đã đóng','green']};
- return `<main class="m-scr"><h1 class="m-lt">Vấn đề</h1><p class="m-pad m-sub">NCR của các PO bạn đang kiểm</p>
- ${l.length?l.map(n=>`<div class="m-row"><div class="m-thumb" style="width:48px;height:48px;${n.photos?.[0]?`background-image:url(${thumbUrl(n.photos[0].url)})`:''}">${n.photos?.[0]?'':I('alert')}</div><div class="m"><div class="h">${esc(n.desc||n.checkpointLabel||n.id)}</div><div class="s">${esc(n.id)} · ${esc(n.poId)}</div><div class="b"><span class="m-badge ${(st[n.status]||['',''])[1]}">${(st[n.status]||[n.status])[0]}</span><span class="m-badge">${SEV[n.severity]||n.severity||''}</span></div></div></div>`).join(''):`<div class="m-empty"><div class="ico">${I('alert')}</div><h3>Không có vấn đề nào</h3></div>`}
- </main>${tabs('issues')}`}
-
-function vMe(){const dark=document.documentElement.dataset.theme==='dark';
- return `<main class="m-scr grouped"><h1 class="m-lt">Tôi</h1>
- <div class="m-group" style="margin-top:12px"><div class="m-gi"><div class="m-code" style="border-radius:20px;background:${esc(ME.color)};color:#fff">${esc(ME.initials)}</div><div class="k"><b>${esc(ME.name)}</b><div class="m-sub">QC · VHG Living Furniture</div></div></div></div>
- <h2 class="m-sec"><span>Ứng dụng</span></h2><div class="m-group">
-  <button class="m-gi" onclick="mTheme()">${I('moon')}<span class="k">Giao diện tối</span><span class="m-switch" role="switch" aria-checked="${dark}" aria-label="Giao diện tối"></span></button>
-  ${mInstallEvt?`<button class="m-gi" onclick="mInstall()">${I('dl')}<span class="k">Cài lên màn hình chính</span>${I('right')}</button>`:''}
-  <button class="m-gi" onclick="mExit()">${I('monitor')}<span class="k">Mở giao diện đầy đủ</span>${I('right')}</button></div>
- <h2 class="m-sec"><span></span></h2><div class="m-group"><button class="m-gi" onclick="mLogout()" style="color:var(--red)">${I('out')}<span class="k">Đăng xuất</span></button></div>
- </main>${tabs('me')}`}
-
-function vJob(id){const ins=gi(id);if(!ins)return vMissing();
- if(FULL_ONLY.includes(ins.type))return vFullOnly(ins);
- if(!ins.checklistItems||(DOC_TYPES.includes(ins.type)&&!ins.doc)){startInspection(id);mSilence();}
- if(ins.status==='pending'){ins.status='draft';saveDB()}
- const p=prog(ins),po=getPO(ins.poId);
- return `<main class="m-scr notabs" id="m-job"><div class="m-stick"><div class="m-navh"><a class="m-ib" href="#m/work" aria-label="Quay lại">${I('left')}</a><div class="t">${typeCode(ins.type)} · ${esc(typeName(ins.type))}</div><span class="m-ib"></span></div>
- <div class="m-pad"><p class="m-sub" style="margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(ins.poId)} · ${esc(po.product)}</p>
- <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>${esc(p.n)}/${esc(p.t)} tiêu chí${p.f?` · <b style="color:var(--red)">${esc(p.f)} lỗi</b>`:''}</span><span class="m-sub" style="font-size:13px">Đã lưu trên máy</span></div>
- <div class="m-prog" role="progressbar" aria-valuenow="${esc(p.n)}" aria-valuemax="${esc(p.t)}"><i style="width:${p.t?p.n/p.t*100:0}%"></i></div></div></div>
- ${ins.status==='rejected'&&ins.rejectReason?`<div class="m-bar red" style="margin-top:12px">${I('alert')}<span><b>Lead trả lại:</b> ${esc(ins.rejectReason)}</span></div>`:''}
- ${items(ins).map((it,k)=>ci(ins,it,k)).join('')}</main>
- <div class="m-foot"><button class="m-btn pri" onclick="goHash('#m/job/${id}/review')">Xem lại & nộp</button></div>`}
-function ci(ins,it,k){const kd=kindOf(it),id=ins.id;
- const b=(v,c,l,ic)=>`<button class="${c}" aria-pressed="${it.result===v}" onclick="mSetR('${id}',${k},'${v}')">${ic?I(ic):''}${l}</button>`;
- const need=it.result==='fail'&&!failOK(it);
- let inp='';
- if(kd==='num')inp=`<div class="m-num"><input class="m-inp" inputmode="decimal" aria-label="${esc(it.label)}" placeholder="Nhập số đo" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
- if(kd==='text')inp=`<div class="m-num"><input class="m-inp" aria-label="${esc(it.label)}" placeholder="Nhập kết quả" value="${esc(it.value||'')}" onchange="mSetV('${id}',${k},this.value)"></div>`;
- if(kd==='sel')inp=`<div class="m-chips" style="margin-bottom:10px">${(it.vals||[]).map(v=>`<button class="m-chip" aria-pressed="${it.value===v}" data-v="${esc(v)}" onclick="mSetV('${esc(id)}',${k},this.dataset.v)">${esc(v)}</button>`).join('')}</div>`;
- return `<section class="m-ci ${it.result==='fail'?'fail':''}" id="m-ci-${k}"><h3 class="h"><small>${k+1}</small><span>${esc(it.label)}</span></h3>${it.spec?`<p class="s">${esc(it.spec)}</p>`:'<div style="height:8px"></div>'}
- ${inp}<div class="m-pf">${b('pass','p','Đạt','check')}${b('fail','f','Lỗi','x')}${b('na','na','N/A')}</div>
- ${it.result==='fail'?`<button class="m-defect ${need?'need':''}" onclick="goHash('#m/job/${id}/defect/${k}')"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="t">${need?'Thêm ảnh, mô tả và mức độ lỗi':`${esc(it.failDesc)} · ${SEV[it.severity]} · ${esc(it.photos.length)} ảnh`}</span>${I('pencil')}</button>`:''}</section>`}
-
-function keep(fn){const j=document.getElementById('m-job'),s=j?j.scrollTop:0,sh=document.querySelector('.m-sheet'),ss=sh?sh.scrollTop:0;fn&&fn();mRender();const j2=document.getElementById('m-job');if(j2)j2.scrollTop=s;const sh2=document.querySelector('.m-sheet');if(sh2)sh2.scrollTop=ss}
-window.mSetR=(id,k,v)=>{const ins=gi(id),it=items(ins)[k];it.result=it.result===v?null:v;if(it.result!=='fail')it.severity=null;else it.severity=it.severity||'major';saveDB();
- if(it.result==='fail'&&!failOK(it)){location.hash=`#m/job/${id}/defect/${k}`;return}keep()};
-window.mSetV=(id,k,v)=>{const it=items(gi(id))[k];it.value=String(v).trim();saveDB();keep()};
-
-let dr=null;
-function vDefect(id,k){const ins=gi(id),it=ins&&items(ins)[k];if(!it)return vMissing();
- const ro=!OPEN.includes(ins.status)&&ins.status!=='draft';
- if(!dr||dr.id!==id||dr.k!==k)dr={id,k,photos:(it.photos||[]).slice(),desc:it.failDesc||'',sev:it.severity||'major',tried:false};
- const list=ins.type==='PLY'&&typeof TC_DEFECTS!=='undefined'?TC_DEFECTS.map(d=>d[0]):GENERIC_DEF;
- const base=ro?vReview(id):vJob(id);
- return base+`<div class="m-scrim" onclick="mCloseDefect()"></div><div class="m-sheet" role="dialog" aria-modal="true" aria-labelledby="m-dh"><div class="m-grab"></div>
- <div class="m-sheet-h"><b id="m-dh">Ghi lỗi · ${esc(it.label)}</b><button class="m-ib" onclick="mCloseDefect()" aria-label="Đóng">${I('x')}</button></div>
- <span class="m-lbl">Ảnh bằng chứng <em>*</em></span><div class="m-photos">${dr.photos.map((p,n)=>`<div class="m-photo" style="background-image:url(${thumbUrl(p.url)})">${ro?'':`<button onclick="mRmPhoto(${n})" aria-label="Xoá ảnh ${n+1}">${I('x')}</button>`}</div>`).join('')}${ro?'':`<button class="m-add" onclick="mAddPhoto()" aria-label="Chụp hoặc chọn ảnh">${I('camera')}</button>`}</div>
- ${dr.tried&&!dr.photos.length?'<p class="m-err">Cần ít nhất 1 ảnh.</p>':''}
- <span class="m-lbl">Lỗi thường gặp</span><div class="m-chips">${list.map((t,n)=>`<button class="m-chip" aria-pressed="${dr.desc===t}" onclick="mPick(${n})">${esc(t)}</button>`).join('')}</div>
- <label class="m-lbl" for="m-desc">Mô tả lỗi <em>*</em></label><textarea class="m-ta" id="m-desc" placeholder="Vị trí lỗi, số lượng, kiện số…" oninput="mDr('desc',this.value)" ${ro?'readonly':''}>${esc(dr.desc)}</textarea>
- ${dr.tried&&!dr.desc.trim()?'<p class="m-err">Nhập mô tả lỗi.</p>':''}
- <span class="m-lbl">Mức độ</span><div class="m-chips">${Object.entries(SEV).map(([v,l])=>`<button class="m-chip" aria-pressed="${dr.sev===v}" onclick="mDr('sev','${v}',1)">${l}</button>`).join('')}</div>
- ${ro?'':`<button class="m-btn pri full" style="margin-top:20px" onclick="mSaveDefect()">Lưu lỗi</button>`}</div>`}
-window.mDr=(f,v,re)=>{dr[f]=v;if(re)keep()};
-window.mPick=n=>{const ins=gi(dr.id);const L=ins.type==='PLY'&&typeof TC_DEFECTS!=='undefined'?TC_DEFECTS:GENERIC_DEF.map(x=>[x]);dr.desc=L[n][0];if(L[n][1])dr.sev=L[n][1];keep()};
-window.mRmPhoto=n=>{dr.photos.splice(n,1);keep()};
-window.mAddPhoto=()=>pickPhotos(urls=>{urls.forEach(u=>dr.photos.push({url:u,at:nowISO(),by:ME.id}));keep()});
-window.mCloseDefect=()=>{const id=dr?dr.id:location.hash.split('/')[2];dr=null;const ins=gi(id);location.replace(OPEN.includes(ins.status)||ins.status==='draft'?`#m/job/${id}`:`#m/job/${id}/review`)};
-window.mSaveDefect=()=>{dr.tried=true;if(!dr.photos.length||!dr.desc.trim()){keep();return}
- const ins=gi(dr.id),it=items(ins)[dr.k],added=dr.photos.length-(it.photos||[]).length;
- it.result='fail';it.photos=dr.photos;it.failDesc=dr.desc.trim();it.severity=dr.sev;
- // Phiếu mẫu BM có bảng lỗi riêng: ghi kèm để file xuất có dòng lỗi
- if(ins.doc&&Array.isArray(ins.doc.defects)){const key='m:'+(it.id||dr.k);let d=ins.doc.defects.find(x=>x.mKey===key);if(!d){d={mKey:key,qty:1};ins.doc.defects.push(d)}d.d=it.failDesc;d.sev=it.severity;d.photos=it.photos}
- if(added>0&&typeof photoAdded==='function')photoAdded(ins,added);else saveDB();
- const k=dr.k,id=dr.id;dr=null;location.replace('#m/job/'+id);setTimeout(()=>document.getElementById('m-ci-'+k)?.scrollIntoView({block:'center'}),30)};
-
-function vReview(id){const ins=gi(id);if(!ins)return vMissing();
- if(!ins.checklistItems)return vFullOnly(ins);
- const ro=!(OPEN.includes(ins.status)||ins.status==='draft'),p=prog(ins),po=getPO(ins.poId),L=items(ins);
- const miss=L.map((it,k)=>[it,k]).filter(([it])=>!answered(it)),bad=L.map((it,k)=>[it,k]).filter(([it])=>!failOK(it));
- const needC=isDoc(ins)&&!ins.doc.conclusion,hasCon=isDoc(ins)&&typeof CONCL!=='undefined';
- const ok=!miss.length&&!bad.length&&!needC;
- return `<main class="m-scr grouped notabs"><div class="m-navh"><a class="m-ib" href="${ro?'#m/forms':'#m/job/'+id}" aria-label="Quay lại">${I('left')}</a><div class="t">${ro?ins.id:'Xem lại phiếu'}</div><span class="m-ib"></span></div>
- <div class="m-pad"><p style="font-weight:600;font-size:18px;line-height:24px;margin:0">${esc(ins.poId)} · ${esc(po.product)}</p><p class="m-sub">${typeCode(ins.type)} · ${esc(typeName(ins.type))} · ${esc(po.factory)}</p>
- ${ro?`<div style="margin-top:8px"><span class="m-badge ${STAT[ins.status][1]}">${STAT[ins.status][0]}</span></div>`:''}</div>
- <div class="m-sum"><div><b style="color:var(--green)">${esc(L.filter(i=>i.result==='pass').length)}</b><span>Đạt</span></div><div><b style="color:var(--red)">${esc(p.f)}</b><span>Lỗi</span></div><div><b>${esc(L.filter(i=>i.result==='na').length)}</b><span>N/A</span></div></div>
- ${!ro&&miss.length?`<h2 class="m-sec danger"><span>Chưa kiểm</span><span>${esc(miss.length)}</span></h2><div class="m-group">${miss.map(([it,k])=>`<a class="m-gi" href="#m/job/${id}" onclick="scrollToSoon('m-ci-${k}')"><span class="k">${esc(it.label)}</span>${I('right')}</a>`).join('')}</div>`:''}
- ${!ro&&bad.length?`<h2 class="m-sec danger"><span>Lỗi thiếu ảnh / mô tả</span><span>${esc(bad.length)}</span></h2><div class="m-group">${bad.map(([it,k])=>`<a class="m-gi" href="#m/job/${id}/defect/${k}"><span class="k">${esc(it.label)}</span>${I('right')}</a>`).join('')}</div>`:''}
- ${p.f?`<h2 class="m-sec"><span>Lỗi đã ghi</span><span>${esc(p.f)}</span></h2><div class="m-group">${L.map((it,k)=>[it,k]).filter(([it])=>it.result==='fail').map(([it,k])=>`<a class="m-gi" href="#m/job/${id}/defect/${k}"><span class="m-thumb" style="${it.photos?.[0]?`background-image:url(${thumbUrl(it.photos[0].url)})`:''}">${it.photos?.[0]?'':I('camera')}</span><span class="k"><b style="font-size:15px">${esc(it.failDesc||'Chưa mô tả')}</b><span class="m-sub" style="display:block">${esc(it.label)}${it.severity?' · '+SEV[it.severity]:''}</span></span>${I('right')}</a>`).join('')}</div>`:''}
- ${hasCon?`<h2 class="m-sec ${!ro&&needC?'danger':''}"><span>Kết luận</span></h2><div class="m-pad"><div class="m-chips">${Object.entries(CONCL).map(([k,l])=>`<button class="m-chip" ${ro?'disabled':''} aria-pressed="${ins.doc.conclusion===k}" onclick="mConcl('${id}','${k}')">${l}</button>`).join('')}</div></div>`:''}
- ${!ro&&isDoc(ins)?`<div class="m-pad" style="margin-top:16px"><button class="m-btn out full" onclick="mOpenFull('${id}')">${I('monitor')}Mở bảng BM đầy đủ</button><p class="m-sub" style="font-size:13px;margin-top:6px">Thông tin đầu phiếu, bảng số lượng theo mã và chữ ký nhập ở bảng đầy đủ.</p></div>`:''}
- </main>${ro?'':`<div class="m-foot"><button class="m-btn pri" ${ok?'':'disabled'} onclick="mSubmit('${id}')">${ok?'Nộp phiếu':`Còn ${miss.length+bad.length+(needC?1:0)} mục cần xử lý`}</button></div>`}`}
-window.mConcl=(id,k)=>{gi(id).doc.conclusion=k;saveDB();keep()};
-window.mSubmit=id=>{window.submitInsp(id);setTimeout(()=>{const ins=gi(id);if(ins.status==='submitted')location.replace('#m/job/'+id+'/sent');else if(document.getElementById('modal-overlay')?.classList.contains('show')||document.querySelector('.modal-overlay.show,.modal-overlay.open')){mFull(true)}},50)};
-
-function vSent(id){const ins=gi(id);return `<main class="m-scr notabs"><div class="m-done"><div class="ico">${I('check')}</div><h2>Đã nộp phiếu</h2><p class="m-sub" style="max-width:280px">${esc(ins?.poId)} · ${ins?typeCode(ins.type):''}<br>Lead sẽ nhận thông báo để duyệt.</p></div></main>
- <div class="m-foot"><a class="m-btn out" href="#m/forms" style="flex:1">Xem phiếu</a><a class="m-btn pri" href="#m/work">Việc tiếp theo</a></div>`}
-function vFullOnly(ins){return `<main class="m-scr notabs"><div class="m-navh"><a class="m-ib" href="#m/work" aria-label="Quay lại">${I('left')}</a><div class="t">${typeCode(ins.type)} · ${esc(typeName(ins.type))}</div><span class="m-ib"></span></div>
- <div class="m-empty"><div class="ico">${I('monitor')}</div><h3>Phiếu này nhập trên bảng đầy đủ</h3><p class="m-sub">${ins.type==='WW'?'Phiếu Weekly Woodworking chấm từng mã theo lưới tiêu chí,':'Báo cáo ảnh công đoạn nhập theo 6 công đoạn,'} chưa có bản rút gọn cho điện thoại.</p></div></main>
- <div class="m-foot"><button class="m-btn pri" onclick="mOpenFull('${esc(ins.id)}')">Mở phiếu</button></div>`}
-const vMissing=()=>`<main class="m-scr"><div class="m-empty"><div class="ico">${I('alert')}</div><h3>Không tìm thấy phiếu</h3><p class="m-sub">Phiếu có thể đã bị Lead thu hồi.</p><a class="m-btn out" href="#m/work" style="margin-top:16px">Về Việc của tôi</a></div></main>${tabs('work')}`;
-
-function mRender(){if(!document.body.classList.contains('m-on'))return;
- const [,a,b,c,d]=(location.hash||'#m/work').slice(1).split('/');
- let h;if(a==='job')h=c==='defect'?vDefect(b,+d):c==='review'?vReview(b):c==='sent'?vSent(b):vJob(b);else h=({work:vWork,forms:vForms,issues:vIssues,me:vMe}[a]||vWork)();
- if(!(a==='job'&&c==='defect'))dr=null;
- document.getElementById('m-view').innerHTML=h}
-window.mRender=mRender;
-function mSilence(){/* startInspection vẽ form web phía sau; giữ mobile ở trên */}
-addEventListener('hashchange',()=>{if(!document.body.classList.contains('m-on'))return;if(!location.hash.startsWith('#m/'))return;mRender();if(!location.hash.includes('/defect/')){const s=document.querySelector('#m-view .m-scr');if(s)s.scrollTop=0}});
-addEventListener('online',mRender);addEventListener('offline',mRender);
-
-const wantMobile=()=>false; // QC dùng chung giao diện responsive với các vai khác (13/11/2026)
-function mEnter(){document.body.classList.add('m-on');document.body.classList.remove('m-full');if(!location.hash.startsWith('#m/'))history.replaceState(null,'','#m/work');mRender()}
-function mFull(keepBack){document.body.classList.remove('m-on');if(keepBack)document.body.classList.add('m-full')}
-window.mOpenFull=id=>{mFull(true);startInspection(id)};
-window.mBack=()=>{closeModal&&closeModal();mEnter()};
-window.mExit=()=>{try{sessionStorage.setItem('vhg-m-off','1')}catch(e){}document.body.classList.remove('m-on','m-full');history.replaceState(null,'',location.pathname);navigate('dashboard')};
-window.mLogout=()=>{document.body.classList.remove('m-on','m-full');history.replaceState(null,'',location.pathname);doLogout()};
-window.mTheme=()=>{toggleTheme();mRender()};
-let mInstallEvt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();mInstallEvt=e;mRender()});
-window.mInstall=async()=>{if(!mInstallEvt)return;mInstallEvt.prompt();await mInstallEvt.userChoice;mInstallEvt=null;mRender()};
-
-const _doLogin=doLogin;window.doLogin=doLogin=function(){_doLogin();try{sessionStorage.removeItem('vhg-m-off')}catch(e){}if(wantMobile())mEnter()};
-const _doLogout=doLogout;window.doLogout=doLogout=function(){document.body.classList.remove('m-on','m-full');_doLogout()};
-matchMedia('(max-width:640px)').addEventListener('change',()=>{if(!ME)return;if(wantMobile())mEnter();else document.body.classList.remove('m-on')});
-// Bản web có nút "Giao diện mobile" ở thanh trên cho QC khi màn hẹp đã thoát ra
-const _renderSidebarM=renderSidebar;window.renderSidebar=renderSidebar=function(){_renderSidebarM.apply(this,arguments);
- const tr=document.querySelector('.top-right');if(!tr)return;let b=document.getElementById('m-enter');
- if(false){if(!b){b=document.createElement('button');b.id='m-enter';b.className='icon-btn';b.title='Giao diện mobile';b.setAttribute('aria-label','Giao diện mobile');b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>';b.onclick=()=>{try{sessionStorage.removeItem('vhg-m-off')}catch(e){}mEnter()};tr.insertBefore(b,tr.firstChild)}}else if(b)b.remove()};
-
-
-})();
 
 
 // ═══════════════ ROUTER (hash) ═══════════════
@@ -3124,7 +2936,7 @@ window.mSearchOpen=function(){document.querySelector('.topbar').classList.add('s
       const dl=daysLeft(i.dueDate),od=i.dueDate&&dl<0&&!['submitted','approved'].includes(i.status);
       const hasNCR=DB.ncrs.some(n=>n.inspId===i.id&&n.status!=='closed');
       const home=CURRENT_PAGE==='dashboard';
-      return row({on,lead:typeInfo(i.type).code,title:e(home?i.poId:i.id),
+      return row({on,lead:esc((typeInfo(i.type).name||i.type).charAt(0)),title:e(home?i.poId:i.id),
         badge:home?(hasNCR?pill('NCR','danger'):(i.status==='rejected'?pill('Bị trả lại','danger'):'')):pill(SL[i.status]||i.status,TONE[i.status]),
         sub:e(po.product),
         meta:home?(i.status==='submitted'?`${e(getUser(i.assignedTo).name)} · ${timeAgo(i.submittedAt)}`:`${e(po.factory)} · Hạn ${fmtDate(i.dueDate)}${od?` · <b class="c-danger">quá hạn ${-dl} ngày</b>`:''}`)
@@ -3258,4 +3070,36 @@ window.__vhgLegacyLoaded = true; if (window.__vhg) window.__vhg.legacyReady();
   const run=()=>document.querySelectorAll('table.rq-tbl textarea').forEach(t=>{if(t.offsetParent)fit(t);});
   new MutationObserver(()=>requestAnimationFrame(run)).observe(document.documentElement,{childList:true,subtree:true});
   addEventListener('resize',()=>requestAnimationFrame(run));
+})();
+
+// ── M1: hardware/browser Back closes the open modal first (instead of the panel behind it / leaving the PWA) ──
+(function(){
+  let dead=0, deadHref='';
+  const isOpen=()=>document.getElementById('modal-overlay').classList.contains('show');
+  const _open=openModal, _close=closeModal;
+  window.openModal=openModal=function(html){
+    const was=isOpen();
+    _open(html);
+    if(!was) try{history.pushState(Object.assign({},history.state,{vhgModal:1}),'',location.href)}catch(e){}
+  };
+  window.closeModal=closeModal=function(e){
+    const was=isOpen();
+    _close(e);
+    // Closed by a button: leave the extra history entry in place (going back here could undo a navigation
+    // made right after), but mark it so the next Back over it is swallowed.
+    if(was&&!isOpen()&&history.state&&history.state.vhgModal){
+      try{history.replaceState(Object.assign({},history.state,{vhgModal:0}),'',location.href)}catch(err){}
+      dead++; deadHref=location.href;
+    }
+  };
+  addEventListener('popstate',ev=>{
+    if(isOpen()){
+      ev.stopImmediatePropagation();
+      if(typeof CI_RETURN_PO!=='undefined'&&CI_RETURN_PO) cancelCreateInsp(); // back to the PO it came from
+      else _close();
+      return;
+    }
+    // Leaving a spent modal entry onto the same page: nothing to re-render.
+    if(dead&&location.href===deadHref&&!(ev.state&&'vhgModal' in ev.state)){ dead--; ev.stopImmediatePropagation(); }
+  },true);
 })();

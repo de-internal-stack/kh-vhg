@@ -92,7 +92,6 @@ async function startSession(session: { user: auth.User }, opts: { offline?: bool
     if (!ME) return;
     try {
       refreshAll();
-      if (document.body.classList.contains('m-on')) (window as unknown as { mRender?: () => void }).mRender?.();
     } catch (e) {
       console.warn('[ui] refresh failed', e);
     }

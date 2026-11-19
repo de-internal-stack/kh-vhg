@@ -1429,3 +1429,33 @@ table.rq-tbl .ps-n{display:inline-grid;place-items:center;width:24px;height:24px
 @media(min-width:641px) and (max-width:860px){
   .modal-footer{bottom:-20px;margin:20px -20px -20px;padding:16px 20px 16px}
 }
+
+/* Settings → accounts list on phones: one tidy card per user */
+@media(max-width:640px){
+  table.set-users,table.set-users tbody{display:block}
+  table.set-users thead{display:none}
+  table.set-users tr{display:grid!important;grid-template-columns:1fr auto;gap:6px 10px;padding:14px 4px!important;border:0!important;border-bottom:1px solid var(--border)!important;background:none!important;margin:0!important;box-shadow:none!important}
+  table.set-users tr:last-child{border-bottom:0!important}
+  table.set-users td{display:block!important;padding:0!important;border:0!important;min-width:0}
+  table.set-users td::before{display:none!important}
+  table.set-users td:nth-child(1){grid-column:1;grid-row:1;font-size:15px}
+  table.set-users td:nth-child(4){grid-column:2;grid-row:1;align-self:start}
+  table.set-users td:nth-child(2){grid-column:1/-1;grid-row:2;color:var(--muted);font-size:13px;margin-top:-4px}
+  table.set-users td:nth-child(2)::before{content:"@";display:inline!important}
+  table.set-users td:nth-child(3){grid-column:1/-1;grid-row:3}
+  table.set-users td:nth-child(3) select{width:100%!important;height:42px}
+  table.set-users td:nth-child(5){grid-column:1/-1;grid-row:5;font-size:12px}
+  table.set-users td:nth-child(5):not(:has(.badge)){display:none!important}
+  table.set-users td:nth-child(6){grid-column:1/-1;grid-row:4}
+  table.set-users .ss-btns{display:flex!important;gap:8px;flex-wrap:nowrap}
+  table.set-users .ss-btns .btn{flex:1 1 0;min-height:40px;white-space:nowrap;padding:0 8px;justify-content:center}
+}
+
+/* M2: tap targets ≥ 44px on phones (gloves, outdoors) */
+@media(max-width:640px){
+  .check-btn{min-height:44px!important;min-width:60px!important;font-size:14px!important}
+  .btn-logout,.sp-close{min-width:44px!important;min-height:44px!important}
+  .dfp-s{position:relative}
+  .dfp-s::after{content:"";position:absolute;inset:-10px -2px}   /* bigger hit area, same look */
+  #df-root .btn-sm,.modal-footer .btn{min-height:44px}
+}
