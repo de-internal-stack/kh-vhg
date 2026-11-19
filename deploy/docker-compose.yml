@@ -13,7 +13,9 @@ x-hardening: &hardening
 # Two networks: "edge" (proxy ↔ api) and "data" (api ↔ postgres/s3, no route to the outside).
 # The proxy cannot reach the database or the object store at all.
 networks:
-  edge: {}
+  # Fixed subnet so the API can trust X-Forwarded-For from Caddy only (TRUST_PROXY).
+  edge:
+    ipam: { config: [{ subnet: "${EDGE_SUBNET:-172.29.250.0/24}" }] }
   data: { internal: true }
 
 services:
@@ -56,7 +58,7 @@ services:
 
   # One-shot: (re)apply least-privilege roles/grants after every migration (deploy/db/roles.sql).
   db-roles:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
     restart: "no"
     <<: *hardening
     mem_limit: 128m
@@ -79,6 +81,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      TRUST_PROXY: ${EDGE_SUBNET:-172.29.250.0/24}
       # Least-privilege role (no superuser, no DDL, audit_logs append-only) — see deploy/db/roles.sql.
       DATABASE_URL: postgresql://vhgqc_app:${APP_DB_PASSWORD}@postgres:5432/vhgqc?connection_limit=20
       APP_ORIGIN: https://${APP_DOMAIN}
@@ -92,10 +95,14 @@ services:
       S3_FORCE_PATH_STYLE: "true"
       OFFLINE_SESSION_DAYS: ${OFFLINE_SESSION_DAYS:-7}
       SESSION_DAYS: ${SESSION_DAYS:-30}
+      SESSION_MAX_DAYS: ${SESSION_MAX_DAYS:-90}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       BASE_WEBHOOK_SECRET: ${BASE_WEBHOOK_SECRET:-}
       BASE_WEBHOOK_REQUIRE_SIGNATURE: ${BASE_WEBHOOK_REQUIRE_SIGNATURE:-false}
+      # Two-factor authentication: key encrypting TOTP secrets, and roles that must use 2FA.
+      MFA_KEY: ${MFA_KEY:?set MFA_KEY in deploy/.env (openssl rand -base64 32)}
+      MFA_REQUIRED_ROLES: ${MFA_REQUIRED_ROLES:-admin}
       LOG_LEVEL: info
     depends_on:
       db-roles: { condition: service_completed_successfully }
@@ -110,7 +117,7 @@ services:
     logging: *logging
 
   postgres:
-    image: postgres:16.6-alpine
+    image: postgres:16.6-alpine@sha256:1d04b9ba1d4996401f2552b51beda8187f175c0645c091e4781134fc9c9a3eef
     restart: unless-stopped
     environment:
       POSTGRES_DB: vhgqc
@@ -136,7 +143,7 @@ services:
   # To use a managed S3 instead (AWS S3, GCS interop, R2…), set S3_ENDPOINT/keys in .env
   # and remove this service.
   s3:
-    image: chrislusf/seaweedfs:3.80
+    image: chrislusf/seaweedfs:3.80@sha256:1055999e08eed1789b0ae45d235126e4495e23d3fb9d6396293fd42539b1ae6a
     restart: unless-stopped
     entrypoint: ["/bin/sh", "-c"]
     command:

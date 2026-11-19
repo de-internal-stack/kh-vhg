@@ -1,4 +1,6 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { createHash } from 'node:crypto';
+import { SESSION_COOKIE } from '../auth/session.js';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { requireUser } from '../auth/session.js';
@@ -7,9 +9,22 @@ import { applyMutations, mutationSchema } from './push.js';
 import { pullChanges } from './pull.js';
 import { audit } from '../audit.js';
 
+/**
+ * Per-session rate limit for the heavy sync endpoints (P3, API4:2023 resource consumption): one user
+ * (or one stolen cookie) cannot flood the database, independently of the per-IP global limit.
+ * The rate-limit hook runs before authentication, so the key is a hash of the session cookie.
+ */
+const perSession = (req: FastifyRequest) => {
+  const sid = req.cookies?.[SESSION_COOKIE];
+  return sid ? 'sid:' + createHash('sha256').update(sid).digest('hex').slice(0, 32) : 'ip:' + req.ip;
+};
+export const PUSH_RATE = { max: 60, timeWindow: '1 minute', keyGenerator: perSession };
+export const PULL_RATE = { max: 120, timeWindow: '1 minute', keyGenerator: perSession };
+
 export async function syncRoutes(app: FastifyInstance) {
   app.post('/api/v1/sync/push', {
     bodyLimit: 8 * 1024 * 1024,
+    config: { rateLimit: PUSH_RATE },
     schema: { tags: ['sync'], summary: 'Đẩy các thay đổi local lên server (idempotent theo mutationId)' },
   }, async (req) => {
     const user = requireUser(req);
@@ -20,6 +35,7 @@ export async function syncRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/v1/sync/pull', {
+    config: { rateLimit: PULL_RATE },
     schema: { tags: ['sync'], summary: 'Lấy thay đổi từ server sau cursor (phân trang)' },
   }, async (req) => {
     const user = requireUser(req);

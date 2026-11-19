@@ -55,7 +55,11 @@ test('Lead: create/assign, reassign, reject, approve (exception), NCR status, CA
   await page.selectOption('#load-po', 'PO-48151');
   await page.fill('#load-container', 'MSUN 1234567');
   await page.selectOption('#load-qc', 'qc1');
+  // 'MSUN 1234567' fails the ISO 6346 check digit → non-blocking confirm; the Lead chooses to save anyway.
+  let warned = '';
+  page.once('dialog', (d) => { warned = d.message(); void d.accept(); });
   await page.click('#modal-box button:has-text("Tạo lệnh →")');
+  expect(warned).not.toBe('');
   const loadId = (await db(page)).loads.at(-1).id;
   // ship exception, follow, notifications
   await w(page, 'openShipException', 'PO-56191');
@@ -73,7 +77,7 @@ test('Lead: create/assign, reassign, reject, approve (exception), NCR status, CA
   expect(await serverRecord(api, 'ncrs', 'NCR-0311-01')).toMatchObject({ status: 'in-progress' });
   expect(await serverRecord(api, 'capas', capaId)).toMatchObject({ ncrId: 'NCR-0311-01', status: 'open' });
   expect(await serverRecord(api, 'capas', 'CAPA-002')).toMatchObject({ status: 'closed' });
-  expect(await serverRecord(api, 'loads', loadId)).toMatchObject({ assignedTo: 'qc1', containerNo: 'MSUN 1234567' });
+  expect(await serverRecord(api, 'loads', loadId)).toMatchObject({ assignedTo: 'qc1', containerNo: 'MSUN1234567' }); // normalised (uppercase, no spaces)
   expect(await serverRecord(api, 'shipExceptions', 'PO-56191')).toMatchObject({ by: 'lead1' });
   expect(((await serverRecord(api, 'inspections', 'INS-PLY-56191'))!.followers as string[])).toContain('lead1');
 });

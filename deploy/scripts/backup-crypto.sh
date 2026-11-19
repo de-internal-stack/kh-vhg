@@ -27,11 +27,18 @@ case "$cmd" in
     [ -r "$pub" ] || { echo "public key not readable: $pub" >&2; exit 1; }
     umask 077
     # Never leave a half-written encrypted set behind (the plaintext folder is kept on failure).
-    trap 'rm -f "$base.tar.gz.enc" "$base.key.enc" "$base.mac"' EXIT
+    trap 'rm -f "$base.tar.gz" "$base.tar.gz.enc" "$base.key.enc" "$base.mac"' EXIT
     openssl pkey -pubin -in "$pub" -noout
+    # Archive to a file first (no pipe: a failing tar must abort before the plaintext is removed),
+    # then verify the archive is complete before encrypting it.
+    tar -C "$(dirname "$base")" -czf "$base.tar.gz" "$(basename "$base")"
+    want=$(find "$base" -type f | wc -l)
+    got=$(tar -tzf "$base.tar.gz" | grep -vc '/$')
+    [ "$want" -eq "$got" ] || { echo "archive incomplete ($got/$want files) — plaintext kept" >&2; exit 3; }
     key=$(openssl rand -hex 32)
-    tar -C "$(dirname "$base")" -czf - "$(basename "$base")" \
-      | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "pass:$key" -out "$base.tar.gz.enc"
+    # Key via environment, not argv (argv is visible to other local users in ps).
+    BK_KEY="$key" openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BK_KEY -in "$base.tar.gz" -out "$base.tar.gz.enc"
+    rm -f "$base.tar.gz"
     printf '%s' "$key" | openssl pkeyutl -encrypt -pubin -inkey "$pub" \
       -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -out "$base.key.enc"
     openssl dgst -sha256 -mac HMAC -macopt "hexkey:$key" -r "$base.tar.gz.enc" | cut -d' ' -f1 > "$base.mac"
@@ -47,7 +54,9 @@ case "$cmd" in
     mac=$(openssl dgst -sha256 -mac HMAC -macopt "hexkey:$key" -r "$enc" | cut -d' ' -f1)
     [ "$mac" = "$(cat "$base.mac")" ] || { echo "INTEGRITY CHECK FAILED: backup was modified or is corrupt" >&2; exit 2; }
     mkdir -p "$out"
-    openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "pass:$key" -in "$enc" | tar -C "$out" -xzf -
+    BK_KEY="$key" openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BK_KEY -in "$enc" -out "$out/.backup.tar.gz"
+    tar -C "$out" -xzf "$out/.backup.tar.gz"
+    rm -f "$out/.backup.tar.gz"
     key=""
     echo "decrypted into $out/$(basename "$base")"
     ;;

@@ -30,7 +30,7 @@ describe('auth', () => {
   it('rejects wrong password with a generic message', async () => {
     const r = await call(app, null, 'POST', '/api/v1/auth/login', { username: 'qc1', password: 'nope-nope' });
     expect(r.statusCode).toBe(401);
-    expect(r.json().error.message).toBe('Sai tên đăng nhập hoặc mật khẩu');
+    expect(r.json().error.message).toMatch(/^Sai tên đăng nhập hoặc mật khẩu/);
   });
   it('requires a session for data endpoints', async () => {
     expect((await call(app, null, 'GET', '/api/v1/sync/pull')).statusCode).toBe(401);

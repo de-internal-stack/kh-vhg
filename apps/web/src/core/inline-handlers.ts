@@ -8,8 +8,8 @@
  * and executed by a delegated listener.
  *
  * Safety properties (an attacker who manages to inject an attribute gets far less than script):
- *  - only functions defined by the app are callable (native functions — fetch, eval, open,
- *    setTimeout, postMessage, … — are refused), plus a small allowlist of DOM/event methods;
+ *  - only the app functions listed in HANDLER_ALLOWLIST are callable (never natives such as fetch,
+ *    eval, open, setTimeout), plus a small allowlist of DOM/event methods;
  *  - no property writes, no operators, no access to __proto__/constructor/prototype.
  *
  * It only activates when the browser actually blocks inline handlers, so pages served without
@@ -22,7 +22,7 @@ type Ref = { k: 'ref'; root: 'this' | 'event'; path: string[] };
 type Arg = Lit | Ref;
 interface Call { root: 'window' | 'this' | 'event'; path: string[]; args: Arg[] }
 
-const EVENTS = ['click', 'change', 'input', 'toggle', 'focus', 'blur', 'submit', 'keydown'] as const;
+const EVENTS = ['click', 'mousedown', 'change', 'input', 'toggle', 'focus', 'blur', 'submit', 'keydown'] as const;
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
 /** Methods callable on `this` / `event` (receiver path, method). */
 const DOM_METHODS = new Set(['stopPropagation', 'preventDefault', 'stopImmediatePropagation', 'focus', 'blur', 'select', 'toggle', 'add', 'remove']);
@@ -106,6 +106,28 @@ export function parseHandler(src: string): Call[] {
   return calls;
 }
 
+/**
+ * The ONLY app functions callable from markup (VULN-07 re-audit: allowlist, not "anything non-native").
+ * Injected markup cannot reach other globals. test/inline-handlers.test.ts scans the UI sources and fails
+ * when a handler uses a function missing here — add it deliberately, never destructive admin/debug helpers.
+ */
+export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
+  'addFollower', 'addInspPhotos', 'addItemPhotos', 'addLoadPhotos', 'addNcrPhotos', 'addStagePhotos', 'approveException', 'autoGrow',
+  'ccReopen', 'closeCAPAConfirm', 'closeModal', 'closePanel', 'closeSearchSoon', 'createNCRFromItem', 'dashTab', 'delInspPhoto',
+  'delItemPhoto', 'delLoadPhoto', 'delNcrPhoto', 'delStagePhoto', 'dfAdd', 'dfCheckBy', 'dfDel', 'dfDelPhoto',
+  'dfGo', 'dfPhoto', 'dfSet', 'dfSetDefect', 'doCloseCAPA', 'doLogout', 'doSearch', 'doSubmitInsp',
+  'finalizeLoad', 'goHash', 'hideSoon', 'mAddPhoto', 'mBack', 'mCloseDefect', 'mConcl', 'mDr',
+  'mExit', 'mInstall', 'mLogout', 'mOpenFull', 'mPick', 'mRmPhoto', 'mSaveDefect', 'mSearchOpen',
+  'mSetR', 'mSetV', 'mSubmit', 'mTheme', 'markAllRead', 'navigate', 'openCreateCAPAModal', 'openCreateInsp', 'openCreateInspFromPO', 'cancelCreateInsp',
+  'openCreateLoadModal', 'openNotif', 'openReassign', 'openShipException', 'poPick', 'poPickSet', 'printReport', 'quickApprove',
+  'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
+  'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
+  'setStaffF', 'setStage', 'showCAPADetail', 'showInspDetail', 'showLoadDetail', 'showNCRDetail', 'showPODetail', 'showRejectModal',
+  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
+  'submitShipException', 'switchInspTab', 'toggleClosest', 'toggleNotif', 'toggleRowOpen', 'toggleSbMini', 'toggleSidePanelFull', 'toggleSidebar',
+  'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
+]);
+
 /** Never callable from markup, whatever the runtime reports about them. */
 const DENY_GLOBALS = new Set(['eval', 'Function', 'setTimeout', 'setInterval', 'queueMicrotask', 'requestAnimationFrame', 'fetch', 'open', 'XMLHttpRequest',
   'importScripts', 'postMessage', 'alert', 'confirm', 'prompt', 'print', 'close', 'stop', 'execScript', 'location', 'document', 'navigator', 'localStorage', 'sessionStorage', 'indexedDB', 'caches']);
@@ -129,7 +151,8 @@ export function runHandler(calls: Call[], el: Element, ev: Event, win: Record<st
     const fn = recv == null ? undefined : (recv as Record<string, unknown>)[name];
     if (typeof fn !== 'function') throw new Error(`not a function: ${c.path.join('.')}`);
     if (c.root === 'window') {
-      if (isNative(fn) || c.path.some((p) => DENY_GLOBALS.has(p))) throw new Error(`native function not callable from markup: ${c.path.join('.')}`);
+      if (c.path.length !== 1 || !HANDLER_ALLOWLIST.has(name)) throw new Error(`function not allowed from markup: ${c.path.join('.')}`);
+      if (isNative(fn) || DENY_GLOBALS.has(name)) throw new Error(`native function not callable from markup: ${name}`);
     } else if (!DOM_METHODS.has(name)) {
       throw new Error(`method not allowed from markup: ${c.root}.${c.path.join('.')}`);
     }

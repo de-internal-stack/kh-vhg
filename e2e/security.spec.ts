@@ -68,3 +68,46 @@ test('VULN-07: CSP without script unsafe-inline; screens work through the handle
   }
   expect(interpreterErrors).toEqual([]);
 });
+
+test('P3: admin enables 2FA in Settings, then logging in needs the authenticator code', async ({ browser }) => {
+  const { createHmac } = await import('node:crypto');
+  const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const decode = (s: string) => {
+    let bits = 0, value = 0; const out: number[] = [];
+    for (const c of s.replace(/\s/g, '')) { value = (value << 5) | B32.indexOf(c); bits += 5; if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; } }
+    return Buffer.from(out);
+  };
+  const totp = (secret: string, offset = 0) => {
+    const step = Math.floor(Date.now() / 30000) + offset;
+    const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
+    const h = createHmac('sha1', decode(secret)).update(msg).digest();
+    const o = h[h.length - 1] & 15;
+    return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, '0');
+  };
+
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await login(page, 'admin1');
+  await waitSynced(page);
+  await page.evaluate("navigate('settings')");
+  await page.locator('#mfa-on').click();
+  const secret = (await page.locator('.mfa-secret code').innerText()).trim();
+  await page.fill('#mfa-en-code', totp(secret));
+  await page.locator('#mfa-en button.btn-primary').click();
+  await expect(page.locator('.mfa-codes code')).toHaveCount(10);
+  await page.locator('#mfa-done').click();
+  await ctx.close();
+
+  // fresh device: password, then the code prompt
+  const ctx2 = await browser.newContext();
+  const p2 = await ctx2.newPage();
+  await p2.goto('/');
+  await p2.fill('#login-username', 'admin1');
+  await p2.fill('#login-password', process.env.DEMO_PASSWORD ?? 'Demo@12345');
+  await p2.click('#btn-login');
+  await expect(p2.locator('#mfa-code')).toBeVisible();
+  await p2.fill('#mfa-code', totp(secret, 1)); // the enrolment code is spent; next step's code
+  await p2.locator('#mfa-f button.btn-primary').click();
+  await expect(p2.locator('#app')).toBeVisible();
+  await ctx2.close();
+});

@@ -41,7 +41,9 @@ self.addEventListener('fetch', (e) => {
   if (m) return e.respondWith(serveFile(req, m[1], m[2]));
   if (req.mode === 'navigate') return e.respondWith(navigate(req));
   e.respondWith((async () => {
-    const hit = await caches.match(req, { ignoreSearch: true });
+    // ignoreVary: app-shell assets are same-origin and static; a server's 'Vary: Origin' (e.g. Vite 6.4
+    // preview) must not turn module/crossorigin requests into offline cache misses.
+    const hit = await caches.match(req, { ignoreSearch: true, ignoreVary: true });
     return hit || fetch(req);
   })());
 });
@@ -55,7 +57,7 @@ async function navigate(req) {
     if (res.ok) return res;
     throw new Error('bad status');
   } catch {
-    return (await caches.match('/index.html', { ignoreSearch: true })) || (await caches.match('/')) || new Response('Offline', { status: 503 });
+    return (await caches.match('/index.html', { ignoreSearch: true, ignoreVary: true })) || (await caches.match('/', { ignoreVary: true })) || new Response('Offline', { status: 503 });
   }
 }
 

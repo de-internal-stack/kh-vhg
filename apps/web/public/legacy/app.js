@@ -246,6 +246,23 @@ function renderSidebar(){
 
 function roleLabel(r){ return {lead:'Lead QC',qc:'QC',mer:'Merchandiser',admin:'Admin'}[r]||r; }
 
+// Nhân sự QC → mở form "Thêm tài khoản" của trang Cài đặt (render bất đồng bộ, chờ nút #u-new).
+window.openAddAccount = function(){
+  navigate('settings');
+  let n=0;const t=setInterval(()=>{const b=document.getElementById('u-new');if(b){clearInterval(t);b.click();}else if(++n>50)clearInterval(t);},100);
+};
+
+// ISO 6346: 4 chữ + 7 số, số cuối là check digit.
+function normContainerNo(v){ return String(v||'').toUpperCase().replace(/[\s-]+/g,''); }
+function isValidISO6346(v){
+  const s=normContainerNo(v);
+  if(!/^[A-Z]{4}\d{7}$/.test(s)) return false;
+  const val=c=>{if(/\d/.test(c))return +c;let x=10+c.charCodeAt(0)-65;return x+Math.floor((x-1)/10);};
+  let sum=0;for(let i=0;i<10;i++)sum+=val(s[i])*Math.pow(2,i);
+  return (sum%11)%10===+s[10];
+}
+window.normContainerNo=normContainerNo;window.isValidISO6346=isValidISO6346;
+
 function navigate(page){
   CURRENT_PAGE = page;
   document.querySelectorAll('.nav-item').forEach(el=>{
@@ -599,7 +616,7 @@ function showPODetail(poId){
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div class="section-title" style="margin:0">Lịch sử kiểm tra</div>
-      ${can('assign')?`<button class="btn btn-primary btn-sm" onclick="closePanel();openCreateInsp('${poId}')">+ Tạo phiếu</button>`:''}
+      ${can('assign')?`<button class="btn btn-primary btn-sm" onclick="openCreateInspFromPO('${poId}')">+ Tạo phiếu</button>`:''}
     </div>
     <div class="tbl-wrap">
       <table><thead><tr><th>Mã</th><th>Loại</th><th>QC</th><th>Hạn</th><th>Đạt</th><th>TT</th></tr></thead>
@@ -611,6 +628,7 @@ function showPODetail(poId){
 // ── CREATE INSPECTION MODAL ──
 function openCreateInsp(poId){
   if(!can('assign')){ toast('Chỉ Lead/Admin được tạo & giao phiếu','error'); return; }
+  CI_RETURN_PO = null;
   const poOptions = POS.map(p=>`<option value="${esc(p.id)}" ${p.id===poId?'selected':''}>${esc(p.id)} — ${esc(p.product)}</option>`).join('');
   const qcOptions = USERS.filter(u=>u.role==='qc').map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
   const typeChips = Object.keys(TYPES).map(k=>{
@@ -645,10 +663,24 @@ function openCreateInsp(poId){
       <textarea class="form-textarea" id="ci-note" rows="2" placeholder="Yêu cầu đặc biệt (nếu có)"></textarea>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-outline" onclick="cancelCreateInsp()">Hủy</button>
       <button class="btn btn-primary" onclick="submitCreateInsp('${poId||''}')">Tạo phiếu →</button>
     </div>
   `);
+}
+
+// Opened from a PO panel → Hủy returns to that PO instead of the page underneath.
+let CI_RETURN_PO = null;
+function openCreateInspFromPO(poId){
+  closePanel();
+  openCreateInsp(poId);
+  CI_RETURN_PO = poId;
+}
+function cancelCreateInsp(){
+  const back = CI_RETURN_PO;
+  CI_RETURN_PO = null;
+  closeModal();
+  if(back && getPO(back)) showPODetail(back);
 }
 
 function selectType(el,type){
@@ -966,7 +998,10 @@ function renderStaff(){
   const head=`<thead><tr>${th('name','Nhân viên')}${th('active','Đang làm','st-h')}${th('overdue','Quá hạn','st-h')}${th('submitted','Chờ duyệt','st-h')}${th('done','Đã duyệt','st-h')}${th('rejected','Trả lại','st-h')}${th('onTime','Đúng hạn')}</tr></thead>`;
   const tbl=shown.length?`<div class="tbl-wrap"><table class="rt staff-tbl">${head}<tbody>${shown.map(rowHtml).join('')}</tbody></table></div>`:`<div class="card" style="padding:24px;text-align:center;color:var(--muted);font-size:13px">Không có nhân viên phù hợp.</div>`;
   const foot=idle.length&&STAFF_F.g!=='out'?`<div class="st-idle">Lead QC: ${idle.map(r=>`<span>${esc(r.name)}</span>`).join(' · ')}</div>`:'';
-  setPage('Nhân sự QC',filt+tbl+foot);
+  const isAdm=ME.role==='admin';
+  const accHint=isAdm?'':`<div class="decide-note" style="margin:0 0 12px">Tài khoản nhân sự do Admin tạo trong Cài đặt.</div>`;
+  setPage('Nhân sự QC',accHint+filt+tbl+foot,isAdm?`<button class="btn btn-primary" id="st-add-acc">+ Thêm tài khoản</button>`:'');
+  const addB=document.getElementById('st-add-acc');if(addB)addB.addEventListener('click',window.openAddAccount);
   const q=document.getElementById('st-q');if(q&&STAFF_F.q&&STAFF_F._f){q.focus();q.setSelectionRange(q.value.length,q.value.length);}
 }
 
@@ -1300,6 +1335,11 @@ function renderPhotos(){
 }
 
 // ── ADMIN ──
+const CAT_NOTE={
+  types:'<div class="decide-note" style="margin:0 0 12px">Loại kiểm tra gắn với mẫu biểu mẫu trong phần mềm; thêm loại mới cần đội phát triển.</div>',
+  factory:'<div class="decide-note" style="margin:0 0 12px">Nhà máy lấy từ PO đồng bộ từ Base Service; thêm mới bằng cách tạo PO bên Base.</div>',
+  buyer:'<div class="decide-note" style="margin:0 0 12px">Người mua lấy từ PO đồng bộ từ Base Service; thêm mới bằng cách tạo PO bên Base.</div>'
+};
 function renderCatalog(){
   let tab='types';
   const typeRows = Object.entries(TYPES).map(([k,v])=>{
@@ -1312,13 +1352,14 @@ function renderCatalog(){
     </tr>`;
   }).join('');
 
+  const noteTypes=CAT_NOTE.types;
   setPage('Danh mục',`
     <div class="tabs" id="cat-tabs">
       <div class="tab active" onclick="setCatTab(this,'types')">Loại kiểm tra</div>
       <div class="tab" onclick="setCatTab(this,'factory')">Nhà máy</div>
       <div class="tab" onclick="setCatTab(this,'buyer')">Người mua</div>
     </div>
-    <div id="cat-body">
+    <div id="cat-body">${noteTypes}
       <div class="tbl-wrap"><table>
         <thead><tr><th>Mã</th><th>Tên</th><th>Template</th><th>Số tiêu chí</th><th>Tiêu chí</th></tr></thead>
         <tbody>${typeRows}</tbody></table></div>
@@ -1328,9 +1369,9 @@ function renderCatalog(){
     el.classList.add('active');
     const factories = [...new Set(POS.map(p=>p.factory))];
     const buyers = [...new Set(POS.map(p=>p.buyer))];
-    if(t==='types') document.getElementById('cat-body').innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Template</th><th>Số tiêu chí</th><th>Tiêu chí</th></tr></thead><tbody>${typeRows}</tbody></table></div>`;
-    else if(t==='factory') document.getElementById('cat-body').innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Nhà máy</th><th>PO hiện tại</th></tr></thead><tbody>${factories.map(f=>`<tr><td>${f}</td><td>${esc(POS.filter(p=>p.factory===f).length)}</td></tr>`).join('')}</tbody></table></div>`;
-    else document.getElementById('cat-body').innerHTML=`<div class="tbl-wrap"><table><thead><tr><th>Người mua</th><th>PO hiện tại</th></tr></thead><tbody>${buyers.map(b=>`<tr><td>${b}</td><td>${esc(POS.filter(p=>p.buyer===b).length)}</td></tr>`).join('')}</tbody></table></div>`;
+    if(t==='types') document.getElementById('cat-body').innerHTML=CAT_NOTE.types+`<div class="tbl-wrap"><table><thead><tr><th>Mã</th><th>Tên</th><th>Template</th><th>Số tiêu chí</th><th>Tiêu chí</th></tr></thead><tbody>${typeRows}</tbody></table></div>`;
+    else if(t==='factory') document.getElementById('cat-body').innerHTML=CAT_NOTE.factory+`<div class="tbl-wrap"><table><thead><tr><th>Nhà máy</th><th>PO hiện tại</th></tr></thead><tbody>${factories.map(f=>`<tr><td>${esc(f)}</td><td>${esc(POS.filter(p=>p.factory===f).length)}</td></tr>`).join('')}</tbody></table></div>`;
+    else document.getElementById('cat-body').innerHTML=CAT_NOTE.buyer+`<div class="tbl-wrap"><table><thead><tr><th>Người mua</th><th>PO hiện tại</th></tr></thead><tbody>${buyers.map(b=>`<tr><td>${esc(b)}</td><td>${esc(POS.filter(p=>p.buyer===b).length)}</td></tr>`).join('')}</tbody></table></div>`;
   };
 }
 
@@ -1481,7 +1522,7 @@ function renderLoading(){
       </div>
     </div>`).join('') || '<div class="empty-state"><div class="es-icon">🚢</div><p>Chưa có lệnh đóng container</p></div>';
 
-  setPage('Đóng Container', cards,
+  setPage('Đóng container', cards,
     `<button class="btn btn-primary" onclick="openCreateLoadModal()">+ Tạo lệnh đóng</button>`);
 }
 
@@ -1492,7 +1533,7 @@ window.openCreateLoadModal = function(){
   openModal(`
     <div class="modal-title">Tạo lệnh đóng container</div>
     <div class="form-group"><label class="form-label">PO *</label><select class="form-select" id="load-po">${poOpts}</select></div>
-    <div class="form-group"><label class="form-label">Số container</label><input class="form-input" id="load-container" placeholder="MSUN 6953843"></div>
+    <div class="form-group"><label class="form-label">Số container</label><input class="form-input" id="load-container" placeholder="VD: CSQU3054383 (để trống nếu chưa có)"></div>
     <div class="form-group"><label class="form-label">Ngày đóng hàng</label><input type="date" class="form-input" id="load-date" value="${today}"></div>
     <div class="form-group"><label class="form-label">Phân công QC *</label><select class="form-select" id="load-qc">${qcOpts}</select></div>
     <div class="modal-footer">
@@ -1504,7 +1545,8 @@ window.openCreateLoadModal = function(){
 
 window.submitCreateLoad = function(){
   const poId = document.getElementById('load-po').value;
-  const containerNo = document.getElementById('load-container').value;
+  const containerNo = normContainerNo(document.getElementById('load-container').value);
+  if(containerNo && !isValidISO6346(containerNo) && !confirm(`Số container "${containerNo}" không đúng chuẩn ISO 6346 (4 chữ + 7 số, số kiểm tra). Vẫn lưu?`)) return;
   const date = document.getElementById('load-date').value;
   const qcId = document.getElementById('load-qc').value;
   if(!poId||!qcId){ toast('Chọn PO và QC','error'); return; }
@@ -2011,7 +2053,7 @@ window.renderStaff=function(){
   _renderStaff0();
   if(!can('assign')) return;
   document.querySelectorAll('.staff-tbl tr[data-uid]').forEach(c=>{ c.style.cursor='pointer'; c.title='Xem & điều chuyển việc'; c.onclick=()=>showStaffTasks(c.dataset.uid); });
-  document.getElementById('header-actions').innerHTML='';
+  // header-actions is set by setPage() in _renderStaff0 (admin: "+ Thêm tài khoản"); do not clear it here.
 };
 window.showStaffTasks=function(uid){
   const u=getUser(uid);
@@ -2109,7 +2151,7 @@ window.showPODetail=function(poId){
     </div></details>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div class="section-title" style="margin:0">Lịch sử kiểm tra</div>
-      ${lead?`<button class="btn btn-primary btn-sm" onclick="closePanel();openCreateInsp('${poId}')">+ Tạo phiếu</button>`:''}
+      ${lead?`<button class="btn btn-primary btn-sm" onclick="openCreateInspFromPO('${poId}')">+ Tạo phiếu</button>`:''}
     </div>
     ${mHist}<div class="tbl-wrap pd-d"><table class="rt"><thead><tr><th>Mã</th><th>Loại</th><th>QC</th><th>Hạn</th><th>Đạt</th><th>TT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`);
   if(po.sourceUrl&&/^https:\/\//.test(po.sourceUrl)){const t=document.getElementById('sp-title');t.insertAdjacentHTML('beforeend',` <a class="btn btn-outline btn-sm" style="margin-left:10px;vertical-align:middle" href="${esc(po.sourceUrl)}" target="_blank" rel="noopener noreferrer">Mở trên Base ↗</a>`);}
@@ -3170,7 +3212,7 @@ function dfPager(){
   root.insertAdjacentHTML('beforeend',`<div class="dfp-nav"><button type="button" class="btn btn-outline" ${i===0?'disabled':''} onclick="dfGo(${i-1})">‹ Trước</button><span>${i+1}/${esc(groups.length)}</span><button type="button" class="btn ${i===groups.length-1?'btn-outline':'btn-primary'}" ${i===groups.length-1?'disabled':''} onclick="dfGo(${i+1})">Tiếp ›</button></div>`);
   
 }
-window.dfGo=function(k){DF_PG[CURRENT_INSP]=k;dfPager();dfAutoH();const r=document.getElementById('df-root');if(r){const y=r.getBoundingClientRect().top+scrollY-64;scrollTo({top:Math.max(0,y),behavior:'instant'});}};
+window.dfGo=function(k){DF_PG[CURRENT_INSP]=k;dfPager();dfAutoH();const r=document.getElementById('df-root');if(r){const y=r.getBoundingClientRect().top+scrollY-60;scrollTo({top:Math.max(0,y),behavior:'instant'});}};
 {const _h=hoistMode;hoistMode=function(){_h();dfPager();};}
 // Tìm PO trong modal tạo phiếu
 window.poPick=function(q,focus){

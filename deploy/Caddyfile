@@ -37,6 +37,15 @@
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 
+	# Static files never fall back to index.html: a missing script (e.g. a stale /assets/index-<oldhash>.js
+	# requested by a tab/service worker from the previous deploy) must be a 404, not HTML served with 200,
+	# which browsers report as "unsupported MIME type ('text/html')" and which the SW could cache as a script.
+	@static path /assets/* /legacy/* /icons/* /sw.js /manifest.webmanifest
+	handle @static {
+		root * /srv
+		file_server
+	}
+
 	handle {
 		root * /srv
 		try_files {path} /index.html

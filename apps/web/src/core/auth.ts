@@ -9,17 +9,37 @@ import { api, ApiError } from './api';
 import { getSession, setSession, type SessionInfo } from './localdb';
 
 export type User = SessionInfo['user'];
+export type SessionInfoT = SessionInfo;
 export type RestoreResult =
   | { status: 'online'; session: SessionInfo; roleChanged: boolean }
   | { status: 'offline'; session: SessionInfo }
   | { status: 'expired'; reason: string; session: SessionInfo | null }
   | { status: 'none' };
 
-export async function login(username: string, password: string): Promise<SessionInfo> {
-  const r = await api<{ user: User; offlineSessionDays: number }>('/api/v1/auth/login', { body: { username, password } });
+/** The password was right but the account uses two-factor authentication: ask for a code. */
+export class MfaRequired extends Error {
+  constructor(public mfaToken: string) {
+    super('mfa_required');
+  }
+}
+
+type LoginResponse = { user: User; offlineSessionDays: number } | { mfaRequired: true; mfaToken: string };
+
+async function saveSession(r: { user: User; offlineSessionDays: number }): Promise<SessionInfo> {
   const s: SessionInfo = { user: r.user, lastVerifiedAt: Date.now(), offlineDays: r.offlineSessionDays };
   await setSession(s);
   return s;
+}
+
+export async function login(username: string, password: string): Promise<SessionInfo> {
+  const r = await api<LoginResponse>('/api/v1/auth/login', { body: { username, password } });
+  if ('mfaRequired' in r) throw new MfaRequired(r.mfaToken);
+  return saveSession(r);
+}
+
+/** Second step: a 6-digit TOTP code or a recovery code. */
+export async function loginMfa(mfaToken: string, code: string): Promise<SessionInfo> {
+  return saveSession(await api<{ user: User; offlineSessionDays: number }>('/api/v1/auth/login/mfa', { body: { mfaToken, code } }));
 }
 
 export async function restore(): Promise<RestoreResult> {

@@ -18,7 +18,9 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] }, grep: /@mobile/ },
   ],
   webServer: [
-    { command: 'node --env-file=.env --import tsx src/server.ts', cwd: 'apps/api', url: 'http://localhost:3000/api/health', reuseExistingServer: true, timeout: 60_000 },
+    // MFA_KEY: a fixed test key so the 2FA flows can run (overrides nothing set in apps/api/.env).
+    { command: 'node --env-file=.env --import tsx src/server.ts', cwd: 'apps/api', url: 'http://localhost:3000/api/health', reuseExistingServer: true, timeout: 60_000,
+      env: { ...(process.env as Record<string, string>), MFA_KEY: process.env.MFA_KEY ?? 'dGVzdC1tZmEta2V5LTAxMjM0NTY3ODlhYmNkZWZnaGk=' } },
     { command: 'npx vite preview --port 4173 --strictPort', cwd: 'apps/web', url: 'http://localhost:4173', reuseExistingServer: true, timeout: 60_000 },
   ],
 });

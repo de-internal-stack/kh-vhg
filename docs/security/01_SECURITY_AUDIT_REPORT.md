@@ -129,3 +129,9 @@ Không có Git → không có rủi ro lịch sử commit, nhưng cũng **không
 Ứng dụng **chưa được phép** triển khai Production. Bắt buộc xử lý các mục P0 trong [04_SECURITY_REMEDIATION_PLAN.md](04_SECURITY_REMEDIATION_PLAN.md) (VULN-01…05, 07) và audit lại (Phase 4). Ước tính P0: ~6–9 ngày công.
 
 Theo yêu cầu, **không có mã nguồn nào được sửa**. Chờ anh/chị review và phê duyệt Remediation Plan trước khi sang Phase 3.
+
+---
+
+## Cập nhật sau Phase 3–4 (2026-11-18)
+
+**Kết luận mới: 🟡 CONDITIONAL GO** (trước đó: NO-GO). Toàn bộ 2 lỗi Critical và 4 lỗi High (gồm RA-01 phát hiện khi re-audit) đã được sửa và xác minh bằng PoC gốc, test tự động và E2E chạy dưới CSP Production. Security Score **46 → 77/100**. Điều kiện triển khai và các rủi ro còn mở: xem [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md).

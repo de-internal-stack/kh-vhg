@@ -40,6 +40,7 @@ BASE=https://<domain> ADMIN_PASSWORD=... node deploy/scripts/smoke.mjs   # tạo
 ```cron
 0 2 * * *  cd /opt/vhgqc && sh deploy/scripts/backup.sh >> /var/log/vhgqc-backup.log 2>&1
 30 3 * * * cd /opt/vhgqc && docker compose -f deploy/docker-compose.yml --env-file deploy/.env exec -T api node dist/scripts/gc-attachments.js >> /var/log/vhgqc-gc.log 2>&1
+0 4 * * * cd /opt/vhgqc && docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm migrate node dist/scripts/retention.js >> /var/log/vhgqc-retention.log 2>&1   # data retention (docs/security/10_DATA_PROTECTION.md)
 ```
 
 ## Logs

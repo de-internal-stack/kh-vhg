@@ -28,6 +28,8 @@ const userPatch = z.object({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   org: z.string().trim().max(100).nullable().optional(),
   active: z.boolean().optional(),
+  /** Remove the user's 2FA (lost phone); they must enrol again if their role requires it. */
+  mfaReset: z.literal(true).optional(),
   password: z.string().optional(),
 });
 
@@ -69,7 +71,7 @@ export async function adminRoutes(app: FastifyInstance) {
     requireRole(req, 'admin');
     const users = await prisma.user.findMany({
       orderBy: [{ role: 'asc' }, { name: 'asc' }],
-      select: { id: true, username: true, name: true, role: true, initials: true, color: true, org: true, active: true, createdAt: true },
+      select: { id: true, username: true, name: true, role: true, initials: true, color: true, org: true, active: true, createdAt: true, mfaEnabled: true },
     });
     return { users };
   });
@@ -101,7 +103,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const cur = await prisma.user.findUnique({ where: { id } });
     if (!cur) throw notFound();
     if (id === admin.id && (b.data.active === false || (b.data.role && b.data.role !== 'admin'))) throw badRequest('Không thể tự khoá hoặc tự hạ quyền tài khoản admin đang dùng');
-    const { password, ...rest } = b.data;
+    const { password, mfaReset, ...rest } = b.data;
     if (password !== undefined) {
       const pe = passwordPolicyError(password, cur.username);
       if (pe) throw badRequest(pe);
@@ -114,12 +116,13 @@ export async function adminRoutes(app: FastifyInstance) {
           ...rest,
           ...(password !== undefined ? { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null } : {}),
           ...(scopeChange ? { authVersion: { increment: 1 } } : {}),
+          ...(mfaReset ? { mfaEnabled: false, mfaSecret: null, mfaLastStep: null, mfaRecovery: [] } : {}),
         },
       });
       await bumpSeq(tx, 'users', id);
     });
-    if (scopeChange || password !== undefined) await revokeAllSessions(id);
-    await audit({ userId: admin.id, action: 'admin.user_update', entityType: 'users', entityId: id, detail: { fields: Object.keys(b.data).map((k) => (k === 'password' ? 'password(reset)' : k)) }, ip: req.ip });
+    if (scopeChange || password !== undefined || mfaReset) await revokeAllSessions(id);
+    await audit({ userId: admin.id, action: 'admin.user_update', entityType: 'users', entityId: id, detail: { fields: Object.keys(b.data).map((k) => (k === 'password' ? 'password(reset)' : k === 'mfaReset' ? 'mfa(reset)' : k)) }, ip: req.ip });
     return { ok: true };
   });
 
@@ -132,6 +135,16 @@ export async function adminRoutes(app: FastifyInstance) {
     await prisma.$transaction((tx) => upsertPurchaseOrder(tx, id, b.data));
     await audit({ userId: u.id, action: 'po.upsert', entityType: 'pos', entityId: id, detail: { lines: b.data.lines.length }, ip: req.ip });
     return { ok: true };
+  });
+
+  /** Admin: sign a user out of every device (lost/stolen phone, suspected compromise) — VULN-16. */
+  app.post('/api/v1/admin/users/:id/revoke-sessions', { schema: { tags: ['admin'] } }, async (req) => {
+    const admin = requireRole(req, 'admin');
+    const { id } = z.object({ id: z.string() }).parse(req.params);
+    if (!(await prisma.user.findUnique({ where: { id } }))) throw notFound();
+    const r = await prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+    await audit({ userId: admin.id, action: 'admin.sessions_revoked', entityType: 'users', entityId: id, detail: { count: r.count }, ip: req.ip });
+    return { revoked: r.count };
   });
 
   app.get('/api/v1/admin/audit', { schema: { tags: ['admin'] } }, async (req) => {

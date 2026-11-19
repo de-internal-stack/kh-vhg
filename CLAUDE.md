@@ -19,6 +19,8 @@ PWA offline-first cho QC. UI nghiệp vụ là prototype đã được duyệt, 
 ```bash
 npm -w apps/api run typecheck && npm -w apps/api test
 npm -w apps/web run typecheck && npm -w apps/web test && npm -w apps/web run build
-npx playwright test --project=desktop-chromium   # cần API .env; reset DB dev
+# E2E: global-setup chạy reset-demo (TRUNCATE mọi bảng) lên DB trong DATABASE_URL — LUÔN chỉ định DB test
+# ngay trong cùng lệnh, nếu không DB dev `vhgqc` (apps/api/.env) sẽ bị xoá. Chạy `prisma migrate deploy` cho DB đó trước.
+DATABASE_URL=postgresql://postgres@localhost:55432/vhgqc_qa npx playwright test
 ```
 Dev DB cục bộ của máy phát triển: PostgreSQL 16 cluster riêng ở `.devdata/pg`, cổng 55432 (`pg_ctl -D .devdata/pg -o "-p 55432" start`).

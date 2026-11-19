@@ -28,3 +28,49 @@
 ## Mục tiêu sau remediation
 - Sau P0: dự kiến ~70 (Authorization ~75, Frontend ~55, Database ~75).
 - Sau P0+P1: dự kiến ~80; điều kiện GO là **không còn Critical/High mở** và các kiểm soát mục A trong checklist 06 đã xác minh — không phụ thuộc điểm.
+
+---
+
+## Chấm lại sau Phase 4 — 2026-11-18 (commit `b0854de`)
+
+Cùng phương pháp và trọng số như trên. Bằng chứng nằm trong [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md).
+
+| Nhóm | Trọng số | Trước | Sau | Bằng chứng / còn thiếu |
+|---|---|---|---|---|
+| Authentication | 12% | 72 | **85** | Khoá theo tài khoản, phản hồi thống nhất, chính sách mật khẩu (T09). Thiếu MFA, hạn phiên tuyệt đối |
+| Authorization | 18% | 25 | **80** | T01–T05, T11 bị chặn; 0 lần chặn nhầm trong E2E. Còn mass assignment (VULN-20) |
+| Frontend Security | 12% | 25 | **78** | Escape + whitelist URL ảnh + CSP không `unsafe-inline` cho script + allowlist handler; E2E dưới CSP. Còn style inline, source map |
+| Backend/API Security | 12% | 65 | **78** | Swagger/health ẩn ở prod; log che secret. Chưa có schema payload |
+| Database Security | 8% | 40 | **80** | `vhgqc_app` không superuser, audit log chỉ ghi thêm (xác minh trên Docker) |
+| Data Protection | 8% | 50 | **72** | Dọn cache, xoá dữ liệu máy mặc định, backup mã hoá |
+| Dependency Security | 5% | 70 | 70 | Chưa nâng cấp (P2) |
+| Infrastructure Security | 8% | 50 | **75** | Hardening container + tách mạng (xác minh). SeaweedFS còn quyền Admin |
+| Logging & Monitoring | 5% | 45 | **55** | Che token; chưa có cảnh báo, log chưa tách khỏi DB |
+| Backup & Recovery | 5% | 50 | **78** | Mã hoá + kiểm tra toàn vẹn + an toàn khi lỗi (RA-01); chưa diễn tập restore trên hạ tầng thật |
+| Integration Security | 4% | 40 | **75** | HMAC tuỳ chọn, bỏ query token; token header còn bật (RA-04) |
+| Offline Security | 3% | 45 | **65** | Dọn cache/IndexedDB khi đăng xuất |
+
+**Tổng: 46 → 77/100** (12·85 + 18·80 + 12·78 + 12·78 + 8·80 + 8·72 + 5·70 + 8·75 + 5·55 + 5·78 + 4·75 + 3·65 = 7 658 / 100 ≈ **77**).
+
+Độ bao phủ: các nhóm Authorization, Authentication, Frontend, Integration, Database và Infrastructure đã có kiểm thử động. Server thật, thiết bị thật và DAST vẫn **NOT TESTED**. Như đã nêu ở trên, điểm số không phải chứng nhận an toàn.
+
+## Chấm lại sau P2 — 2026-11-19
+
+Thay đổi so với lần chấm sau Phase 4:
+
+| Nhóm | Sau Phase 4 | Sau P2 | Lý do |
+|---|---|---|---|
+| Authentication (12%) | 85 | **88** | Hạn phiên tuyệt đối, thu hồi phiên |
+| Authorization (18%) | 80 | **86** | Allowlist trường (mass assignment) |
+| Frontend (12%) | 78 | **80** | Source map không còn được phục vụ |
+| Backend/API (12%) | 78 | **84** | Allowlist trường, IP client không giả mạo được |
+| Dependency (5%) | 70 | **80** | Toolchain đã vá, image ghim digest, CI quét (chưa chạy) |
+| Logging & Monitoring (5%) | 55 | **70** | Request id, cảnh báo bất thường |
+| Các nhóm khác | giữ nguyên | | |
+
+**Tổng: 77 → ≈ 80/100** (12·88 + 18·86 + 12·80 + 12·84 + 8·80 + 8·72 + 5·80 + 8·75 + 5·70 + 5·78 + 4·75 + 3·65 = 8 023 / 100).
+Kết luận vẫn là **CONDITIONAL GO**, với cùng các điều kiện như trong [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md) mục 6.
+
+## Chấm lại sau P3 — 2026-11-19
+Authentication 88 → **94** (MFA bắt buộc cho admin, mã khôi phục, chống dùng lại mã); Backend/API 84 → **87** (rate limit theo phiên); Data Protection 72 → **78** (retention, tài liệu NĐ13); Logging 70 → **72** (audit retention). Các nhóm khác giữ nguyên.
+**Tổng ≈ 82/100** (12·94 + 18·86 + 12·80 + 12·87 + 8·80 + 8·78 + 5·80 + 8·75 + 5·72 + 5·78 + 4·75 + 3·65 = 8 189 / 100). Kết luận vẫn là **CONDITIONAL GO**, cùng các điều kiện như trước.

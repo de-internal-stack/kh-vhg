@@ -37,7 +37,7 @@ docker run --rm --network "$NET" -v "$SRC:/backup:ro" \
   -e RCLONE_CONFIG_DST_TYPE=s3 -e RCLONE_CONFIG_DST_PROVIDER=Other \
   -e RCLONE_CONFIG_DST_ENDPOINT="${S3_ENDPOINT:-http://s3:8333}" \
   -e RCLONE_CONFIG_DST_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e RCLONE_CONFIG_DST_SECRET_ACCESS_KEY="$S3_SECRET_KEY" \
-  rclone/rclone:1.68.2 sync /backup/objects "dst:${S3_BUCKET:-vhgqc-attachments}"
+  rclone/rclone:1.68.2@sha256:74c51b8817e5431bd6d7ed27cb2a50d8ee78d77f6807b72a41ef6f898845942b sync /backup/objects "dst:${S3_BUCKET:-vhgqc-attachments}"
 
 $COMPOSE up -d api proxy
 echo "done. Verify with: sh deploy/scripts/verify-restore.sh"

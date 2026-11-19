@@ -11,7 +11,10 @@ const schema = z.object({
   APP_ORIGIN: z.string().default('http://localhost:5173'),
   /** Extra allowed origins (comma-separated), e.g. a temporary tunnel URL. */
   APP_EXTRA_ORIGINS: z.string().default(''),
+  /** Idle timeout: a session unused for this long expires (must exceed OFFLINE_SESSION_DAYS). */
   SESSION_DAYS: z.coerce.number().positive().default(30),
+  /** Absolute session lifetime from login, whatever the activity (VULN-16). */
+  SESSION_MAX_DAYS: z.coerce.number().positive().default(90),
   OFFLINE_SESSION_DAYS: z.coerce.number().positive().default(7),
   STORAGE_DRIVER: z.enum(['s3', 'fs']).default('fs'),
   FS_STORAGE_DIR: z.string().default('./storage'),
@@ -24,9 +27,20 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
   MAX_IMAGE_PIXELS: z.coerce.number().positive().default(50_000_000),
   THUMB_MAX_EDGE: z.coerce.number().int().positive().default(360),
-  TRUST_PROXY: bool('true'),
+  /**
+   * Addresses of reverse proxies whose X-Forwarded-For is trusted (VULN-22): comma-separated IPs/CIDRs or
+   * proxy-addr presets (loopback, linklocal, uniquelocal). Default 'loopback' (dev server / tests).
+   * Docker: the fixed subnet of the 'edge' network (EDGE_SUBNET), so only Caddy can set the client IP.
+   * Never trust whole private ranges when users connect from a LAN — they could spoof their IP.
+   * 'false' = no proxy. (Hop counts are refused by Fastify 5: they cannot validate the peer.)
+   */
+  TRUST_PROXY: z.string().default('loopback').transform((v): boolean | string => (v === 'false' ? false : v === 'true' ? true : v)),
   LOGIN_RATE_MAX: z.coerce.number().int().positive().default(10),
   COOKIE_SECURE: bool('true'),
+  /** Base64 32-byte key encrypting TOTP secrets at rest (openssl rand -base64 32). Empty = 2FA unavailable. */
+  MFA_KEY: z.string().default(''),
+  /** Roles that must use two-factor authentication (comma-separated, e.g. 'admin' or 'admin,lead'). */
+  MFA_REQUIRED_ROLES: z.string().default('').transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean)),
   /** Serve Swagger UI at /api/docs in production (default off; always on in dev/test). */
   API_DOCS: bool('false'),
   // Shared secret for the Base Service PO webhook (≥ 24 chars). Empty = webhook disabled.

@@ -1,5 +1,5 @@
 # VHG QC API — multi-stage production image (context: repository root)
-FROM node:22-alpine AS build
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -8,7 +8,7 @@ RUN npm ci -w apps/api --include-workspace-root=false --no-audit --no-fund
 COPY apps/api apps/api
 RUN cd apps/api && npx prisma generate && npm run build
 
-FROM node:22-alpine AS prod-deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -17,7 +17,7 @@ RUN npm ci -w apps/api --include-workspace-root=false --omit=dev --no-audit --no
 COPY apps/api/prisma apps/api/prisma
 RUN cd apps/api && npx prisma generate
 
-FROM node:22-alpine
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 ENV NODE_ENV=production
 WORKDIR /app
 RUN apk add --no-cache tini wget

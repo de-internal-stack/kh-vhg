@@ -22,19 +22,23 @@ describe('inline handler interpreter (CSP without unsafe-inline)', () => {
 
   it('runs app functions with this/event values', () => {
     const seen: unknown[] = [];
-    const win = { app: { go: (...a: unknown[]) => seen.push(a) }, setResult: (...a: unknown[]) => seen.push(a) };
+    const win = { viewPhoto: (...a: unknown[]) => seen.push(a), setResult: (...a: unknown[]) => seen.push(a) };
     const el = { value: 'pass', dataset: { u: '/files/x/full' } } as unknown as Element;
     const ev = { type: 'click' } as unknown as Event;
-    runHandler(parseHandler("setResult(3,this.value);app.go(this.dataset.u,event.type)"), el, ev, win);
+    runHandler(parseHandler("setResult(3,this.value);viewPhoto(this.dataset.u,event.type)"), el, ev, win);
     expect(seen).toEqual([[3, 'pass'], ['/files/x/full', 'click']]);
   });
 
-  it('refuses native functions and non-allowlisted DOM methods (no script gadgets)', () => {
-    const win = { fetch, eval: globalThis.eval, open: () => 0, setTimeout } as unknown as Record<string, unknown>;
+  it('refuses anything outside the allowlist: natives, unlisted app functions, dotted paths (no script gadgets)', () => {
+    const noop = () => 0;
+    const win = { fetch, eval: globalThis.eval, open: noop, setTimeout, resetDB: noop, doDangerousAdminThing: noop, __vhg: { pickPhotos: noop } } as unknown as Record<string, unknown>;
     const el = document.createElement('div');
     const ev = new Event('click');
-    expect(() => runHandler(parseHandler("fetch('/api/x')"), el, ev, win)).toThrow(/native/);
-    expect(() => runHandler(parseHandler("setTimeout('x')"), el, ev, win)).toThrow(/native/);
+    expect(() => runHandler(parseHandler("fetch('/api/x')"), el, ev, win)).toThrow(/not allowed/);
+    expect(() => runHandler(parseHandler("setTimeout('x')"), el, ev, win)).toThrow(/not allowed/);
+    expect(() => runHandler(parseHandler('resetDB()'), el, ev, win)).toThrow(/not allowed/);
+    expect(() => runHandler(parseHandler('doDangerousAdminThing()'), el, ev, win)).toThrow(/not allowed/);
+    expect(() => runHandler(parseHandler('__vhg.pickPhotos()'), el, ev, win)).toThrow(/not allowed/);
     expect(() => runHandler(parseHandler("this.remove()"), el, ev, win)).not.toThrow(); // allowlisted (classList.remove shares the name)
     expect(() => runHandler(parseHandler("this.insertAdjacentHTML('beforeend','<b>')"), el, ev, win)).toThrow(/not allowed/);
   });
@@ -53,5 +57,32 @@ describe('inline handler interpreter (CSP without unsafe-inline)', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('HANDLER_ALLOWLIST covers the UI', () => {
+  it('every function used by an inline handler (static or built as a string) is allowlisted', async () => {
+    const { HANDLER_ALLOWLIST } = await import('../src/core/inline-handlers');
+    const { readdirSync } = await import('node:fs');
+    const files = ['../public/legacy/app.js', '../index.html', '../src/main.ts', ...readdirSync(resolve(__dirname, '../src/ui')).map((f) => '../src/ui/' + f)];
+    const used = new Set<string>();
+    const addChain = (s: string) => {
+      for (const part of s.split(';')) {
+        const m = /^\s*([A-Za-z_$][\w$]*)\(/.exec(part);
+        if (m && !['event', 'this'].includes(m[1])) used.add(m[1]);
+      }
+    };
+    for (const f of files) {
+      const src = readFileSync(resolve(__dirname, f), 'utf8');
+      for (const m of src.matchAll(/\bon(?:click|change|input|toggle|focus|blur)="([^"]*)"/g)) addChain(m[1].replace(/\$\{[^}]*\}/g, ''));
+      // handlers passed around as strings, e.g. row(…,'toggleTheme();renderMore()') or act=`startInspection('…')`
+      for (const m of src.matchAll(/(['`])((?:event\.stopPropagation\(\);)?[A-Za-z_$][\w$]*\((?:[^'`\n]|\\')*?\)(?:;[A-Za-z_$][\w$]*\([^'`\n]*?\))*)\1/g)) {
+        addChain(m[2].replace(/^event\.stopPropagation\(\);/, ''));
+      }
+    }
+    // Not real handlers: JS keywords caught by the string scan, and a prototype button whose function never existed.
+    for (const x of ['var', 'resetDB']) used.delete(x);
+    const missing = [...used].filter((n) => !HANDLER_ALLOWLIST.has(n));
+    expect(missing).toEqual([]);
   });
 });

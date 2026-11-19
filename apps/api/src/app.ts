@@ -7,14 +7,18 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import type { Config } from './config.js';
 import { prisma } from './db.js';
+import { requestContext, setAlertSink } from './audit.js';
 import { ApiError } from './lib/errors.js';
-import { SESSION_COOKIE, resolveSession } from './auth/session.js';
-import { authRoutes } from './auth/routes.js';
+import { SESSION_COOKIE, requireRole, resolveSession } from './auth/session.js';
+import { authRoutes, mfaSetupRequired } from './auth/routes.js';
 import { syncRoutes } from './sync/routes.js';
 import { attachmentRoutes } from './attachments/routes.js';
 import { adminRoutes } from './admin/routes.js';
 import { webhookRoutes, WEBHOOK_PATH } from './webhooks/routes.js';
 import type { ObjectStorage } from './storage/index.js';
+
+/** Reachable before a required 2FA enrolment is completed. */
+const MFA_SETUP_ALLOWED = ['/api/v1/auth/me', '/api/v1/auth/logout', '/api/v1/auth/mfa/setup', '/api/v1/auth/mfa/enable', '/api/health'];
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -54,7 +58,11 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
   if (cfg.NODE_ENV !== 'production' || cfg.API_DOCS) await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
   // ── auth context + CSRF guard ──
+  setAlertSink((alert) => app.log.warn({ securityAlert: alert }, 'security alert'));
+
   app.addHook('onRequest', async (req) => {
+    // Every audit row written while handling this request carries its id (VULN-15).
+    requestContext.enterWith({ requestId: req.id, ip: req.ip });
     // Server-to-server webhooks authenticate with their own secret token (no browser, no cookie).
     if (MUTATING.has(req.method) && req.url.startsWith('/api/') && !req.url.startsWith(WEBHOOK_PATH)) {
       // Cookie auth + SameSite=Lax, plus: a custom header (forces CORS preflight, which we never allow
@@ -64,7 +72,12 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
       if (origin && !allowedOrigins.has(origin) && cfg.NODE_ENV === 'production') throw new ApiError(403, 'csrf', 'Origin không hợp lệ');
     }
     const token = req.cookies[SESSION_COOKIE];
-    if (token) req.user = (await resolveSession(token, cfg.SESSION_DAYS)) ?? undefined;
+    if (token) req.user = (await resolveSession(token, cfg.SESSION_DAYS, cfg.SESSION_MAX_DAYS)) ?? undefined;
+    // Roles that require 2FA can only reach the enrolment endpoints until they have enrolled.
+    if (req.user && mfaSetupRequired(cfg, req.user) && (req.url.startsWith('/api/') || req.url.startsWith('/files/'))
+      && !MFA_SETUP_ALLOWED.some((p) => req.url.split('?')[0] === p)) {
+      throw new ApiError(403, 'mfa_setup_required', 'Vai trò của bạn bắt buộc bật xác thực 2 lớp trước khi tiếp tục');
+    }
   });
 
   app.setErrorHandler((err, req, reply) => {
@@ -78,6 +91,18 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
     if ((err as { name?: string }).name === 'ZodError') return reply.code(400).send({ error: { code: 'bad_request', message: 'Tham số không hợp lệ' } });
     req.log.error({ err }, 'unhandled error');
     return reply.code(500).send({ error: { code: 'internal', message: 'Lỗi máy chủ, vui lòng thử lại', requestId: req.id } });
+  });
+
+  /** Admin: infrastructure status (the public /api/health no longer exposes it in production). */
+  app.get('/api/v1/admin/system', { schema: { tags: ['admin'] } }, async (req) => {
+    requireRole(req, 'admin');
+    let db = false;
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+      db = true;
+    } catch { /* reported below */ }
+    const st = await storage.ping();
+    return { status: db && st ? 'ok' : 'degraded', db, storage: st, storageDriver: storage.driver, mfaAvailable: !!cfg.MFA_KEY, mfaRequiredRoles: cfg.MFA_REQUIRED_ROLES, time: new Date().toISOString() };
   });
 
   app.get('/api/health', { schema: { tags: ['system'] } }, async (req, reply) => {
