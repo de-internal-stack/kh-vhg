@@ -53,3 +53,20 @@ Cùng phương pháp và trọng số như trên. Bằng chứng nằm trong [09
 **Tổng: 46 → 77/100** (12·85 + 18·80 + 12·78 + 12·78 + 8·80 + 8·72 + 5·70 + 8·75 + 5·55 + 5·78 + 4·75 + 3·65 = 7 658 / 100 ≈ **77**).
 
 Độ bao phủ: các nhóm Authorization, Authentication, Frontend, Integration, Database và Infrastructure đã có kiểm thử động. Server thật, thiết bị thật và DAST vẫn **NOT TESTED**. Như đã nêu ở trên, điểm số không phải chứng nhận an toàn.
+
+## Chấm lại sau P2 — 2026-11-19
+
+Thay đổi so với lần chấm sau Phase 4:
+
+| Nhóm | Sau Phase 4 | Sau P2 | Lý do |
+|---|---|---|---|
+| Authentication (12%) | 85 | **88** | Hạn phiên tuyệt đối, thu hồi phiên |
+| Authorization (18%) | 80 | **86** | Allowlist trường (mass assignment) |
+| Frontend (12%) | 78 | **80** | Source map không còn được phục vụ |
+| Backend/API (12%) | 78 | **84** | Allowlist trường, IP client không giả mạo được |
+| Dependency (5%) | 70 | **80** | Toolchain đã vá, image ghim digest, CI quét (chưa chạy) |
+| Logging & Monitoring (5%) | 55 | **70** | Request id, cảnh báo bất thường |
+| Các nhóm khác | giữ nguyên | | |
+
+**Tổng: 77 → ≈ 81/100** (12·88 + 18·86 + 12·80 + 12·84 + 8·80 + 8·72 + 5·80 + 8·75 + 5·70 + 5·78 + 4·75 + 3·65 = 8 071 / 100).
+Kết luận vẫn là **CONDITIONAL GO**, với cùng các điều kiện như trong [09_REAUDIT_REPORT.md](09_REAUDIT_REPORT.md) mục 6.
