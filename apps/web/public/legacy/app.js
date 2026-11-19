@@ -616,7 +616,7 @@ function showPODetail(poId){
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div class="section-title" style="margin:0">Lịch sử kiểm tra</div>
-      ${can('assign')?`<button class="btn btn-primary btn-sm" onclick="closePanel();openCreateInsp('${poId}')">+ Tạo phiếu</button>`:''}
+      ${can('assign')?`<button class="btn btn-primary btn-sm" onclick="openCreateInspFromPO('${poId}')">+ Tạo phiếu</button>`:''}
     </div>
     <div class="tbl-wrap">
       <table><thead><tr><th>Mã</th><th>Loại</th><th>QC</th><th>Hạn</th><th>Đạt</th><th>TT</th></tr></thead>
@@ -628,6 +628,7 @@ function showPODetail(poId){
 // ── CREATE INSPECTION MODAL ──
 function openCreateInsp(poId){
   if(!can('assign')){ toast('Chỉ Lead/Admin được tạo & giao phiếu','error'); return; }
+  CI_RETURN_PO = null;
   const poOptions = POS.map(p=>`<option value="${esc(p.id)}" ${p.id===poId?'selected':''}>${esc(p.id)} — ${esc(p.product)}</option>`).join('');
   const qcOptions = USERS.filter(u=>u.role==='qc').map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
   const typeChips = Object.keys(TYPES).map(k=>{
@@ -662,10 +663,24 @@ function openCreateInsp(poId){
       <textarea class="form-textarea" id="ci-note" rows="2" placeholder="Yêu cầu đặc biệt (nếu có)"></textarea>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-outline" onclick="cancelCreateInsp()">Hủy</button>
       <button class="btn btn-primary" onclick="submitCreateInsp('${poId||''}')">Tạo phiếu →</button>
     </div>
   `);
+}
+
+// Opened from a PO panel → Hủy returns to that PO instead of the page underneath.
+let CI_RETURN_PO = null;
+function openCreateInspFromPO(poId){
+  closePanel();
+  openCreateInsp(poId);
+  CI_RETURN_PO = poId;
+}
+function cancelCreateInsp(){
+  const back = CI_RETURN_PO;
+  CI_RETURN_PO = null;
+  closeModal();
+  if(back && getPO(back)) showPODetail(back);
 }
 
 function selectType(el,type){
@@ -2136,7 +2151,7 @@ window.showPODetail=function(poId){
     </div></details>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
       <div class="section-title" style="margin:0">Lịch sử kiểm tra</div>
-      ${lead?`<button class="btn btn-primary btn-sm" onclick="closePanel();openCreateInsp('${poId}')">+ Tạo phiếu</button>`:''}
+      ${lead?`<button class="btn btn-primary btn-sm" onclick="openCreateInspFromPO('${poId}')">+ Tạo phiếu</button>`:''}
     </div>
     ${mHist}<div class="tbl-wrap pd-d"><table class="rt"><thead><tr><th>Mã</th><th>Loại</th><th>QC</th><th>Hạn</th><th>Đạt</th><th>TT</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`);
   if(po.sourceUrl&&/^https:\/\//.test(po.sourceUrl)){const t=document.getElementById('sp-title');t.insertAdjacentHTML('beforeend',` <a class="btn btn-outline btn-sm" style="margin-left:10px;vertical-align:middle" href="${esc(po.sourceUrl)}" target="_blank" rel="noopener noreferrer">Mở trên Base ↗</a>`);}

@@ -118,7 +118,7 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'dfGo', 'dfPhoto', 'dfSet', 'dfSetDefect', 'doCloseCAPA', 'doLogout', 'doSearch', 'doSubmitInsp',
   'finalizeLoad', 'goHash', 'hideSoon', 'mAddPhoto', 'mBack', 'mCloseDefect', 'mConcl', 'mDr',
   'mExit', 'mInstall', 'mLogout', 'mOpenFull', 'mPick', 'mRmPhoto', 'mSaveDefect', 'mSearchOpen',
-  'mSetR', 'mSetV', 'mSubmit', 'mTheme', 'markAllRead', 'navigate', 'openCreateCAPAModal', 'openCreateInsp',
+  'mSetR', 'mSetV', 'mSubmit', 'mTheme', 'markAllRead', 'navigate', 'openCreateCAPAModal', 'openCreateInsp', 'openCreateInspFromPO', 'cancelCreateInsp',
   'openCreateLoadModal', 'openNotif', 'openReassign', 'openShipException', 'poPick', 'poPickSet', 'printReport', 'quickApprove',
   'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
   'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
