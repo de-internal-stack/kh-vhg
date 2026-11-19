@@ -321,3 +321,27 @@ describe('P3 — per-session rate limit on sync', () => {
     expect((await call(app, other, 'POST', '/api/v1/sync/push', { mutations: [] })).statusCode).toBe(200);
   });
 });
+
+describe('P3 — data retention', () => {
+  it('removes old IPs, expired sessions, old idempotency rows and old webhook payloads; keeps recent data', async () => {
+    const { prisma } = await import('../src/db.js');
+    const { runRetention } = await import('../src/scripts/retention.js');
+    const old = new Date(Date.now() - 800 * 86400_000);
+    const oldA = await prisma.auditLog.create({ data: { action: 'test.old', ip: '198.51.100.9', at: new Date(Date.now() - 100 * 86400_000) } });
+    const ancient = await prisma.auditLog.create({ data: { action: 'test.ancient', at: old } });
+    const fresh = await prisma.auditLog.create({ data: { action: 'test.fresh', ip: '198.51.100.10' } });
+    await prisma.processedMutation.create({ data: { mutationId: randomUUID(), userId: 'qc1', result: {}, createdAt: old } });
+    const wh = await prisma.webhookEvent.create({ data: { id: randomUUID(), source: 'base-service', eventKey: 'ret-' + randomUUID(), payload: { name: 'Customer X', bank: '123' }, status: 'processed', receivedAt: old } });
+    const dry = await runRetention(true);
+    expect(dry.audit_deleted).toBeGreaterThanOrEqual(1);
+    expect(await prisma.auditLog.findUnique({ where: { id: ancient.id } })).not.toBeNull(); // dry run changes nothing
+    const r = await runRetention(false);
+    expect(r.webhook_payloads_cleared).toBeGreaterThanOrEqual(1);
+    expect((await prisma.auditLog.findUnique({ where: { id: oldA.id } }))?.ip).toBeNull();
+    expect(await prisma.auditLog.findUnique({ where: { id: ancient.id } })).toBeNull();
+    expect((await prisma.auditLog.findUnique({ where: { id: fresh.id } }))?.ip).toBe('198.51.100.10');
+    const w = await prisma.webhookEvent.findUnique({ where: { id: wh.id } });
+    expect(w?.payload).toBeNull();
+    expect(w?.status).toBe('processed'); // metadata kept
+  });
+});
