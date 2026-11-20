@@ -12,6 +12,8 @@ import type { UserDB } from './localdb';
 export function registerSW(flush: () => Promise<void>) {
   installImageFallback();
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
+  // Free ngrok tunnels answer the SW script fetch with an HTML interstitial → noisy MIME error; skip there.
+  if (/\.ngrok(-free)?\.(app|dev|io)$/.test(location.hostname)) return;
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
     const offer = (w: ServiceWorker) => showUpdateBanner(async () => {
       await flush();
