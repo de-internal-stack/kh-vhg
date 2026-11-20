@@ -121,9 +121,9 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'markAllRead', 'navigate', 'openCreateCAPAModal', 'openCreateInsp', 'openCreateInspFromPO', 'cancelCreateInsp',
   'openCreateLoadModal', 'openNotif', 'openReassign', 'openShipException', 'poPick', 'poPickSet', 'printReport', 'quickApprove',
   'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
-  'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
+  'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'openCreatePO', 'addPOLine', 'submitCreatePO', 'setLoadVal', 'setLoadNote', 'setLoadHeader', 'submitLoad', 'approveLoad', 'rejectLoad', 'printLoad', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
   'setStaffF', 'setStage', 'showCAPADetail', 'showInspDetail', 'showLoadDetail', 'showNCRDetail', 'showPODetail', 'showRejectModal',
-  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
+  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
   'submitShipException', 'switchInspTab', 'toggleClosest', 'toggleNotif', 'toggleRowOpen', 'toggleSbMini', 'toggleSidePanelFull', 'toggleSidebar',
   'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
 ]);

@@ -1460,3 +1460,30 @@ table.rq-tbl .ps-n{display:inline-grid;place-items:center;width:24px;height:24px
 
 /* E2: step dots are real 44px tap targets on phones (the 6px bar stays the same) */
 @media(max-width:640px){ .dfp-s{height:44px!important} }
+
+/* Container loading: value/note inputs, status notes, actions */
+.ld-item{align-items:flex-start;gap:10px}
+.ld-val{margin-top:8px;max-width:180px}
+.ld-note{margin-top:8px;font-size:13px;width:100%}
+.ld-res{display:flex;gap:4px;flex-shrink:0}
+.ld-warn{background:var(--fail-bg,#fdecec);color:var(--fail);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+.ld-memo{background:var(--surface-2,#f4f6f5);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px}
+.ld-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:640px){
+  .ld-item{flex-direction:column}
+  .ld-res{width:100%}.ld-res .btn{flex:1;min-height:44px}
+  .ld-val{max-width:none}
+  .ld-actions .btn{flex:1 1 100%;min-height:44px}
+}
+
+/* Manual PO lines */
+.pn-line{display:grid;grid-template-columns:1fr 2fr 90px 80px;gap:6px;margin-bottom:6px}
+@media(max-width:640px){.pn-line{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px dashed var(--border)}}
+
+/* BUG-19 highlight */
+.miss-hl{outline:3px solid var(--warn,#f59e0b)!important;outline-offset:2px;border-radius:6px;transition:outline-color .3s}
+
+/* BUG-21 inline hints */
+.field-hint{font-size:12px;color:var(--muted);margin-top:4px}
+.field-hint.bad{color:var(--fail)}
+input[aria-invalid=true]{border-color:var(--fail)!important}

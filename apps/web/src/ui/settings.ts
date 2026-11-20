@@ -110,13 +110,25 @@ function resetPw(ctx: Ctx, id: string) {
 function userForm(ctx: Ctx) {
   openModal(`<div class="modal-title">Thêm tài khoản</div><form id="u-f" novalidate>
     <div class="form-group"><label class="form-label" for="u-name">Họ tên *</label><input class="form-input" id="u-name" required maxlength="100"></div>
-    <div class="ci-2col"><div class="form-group"><label class="form-label" for="u-username">Tên đăng nhập *</label><input class="form-input" id="u-username" autocapitalize="none" required pattern="[a-z0-9._-]{3,50}"></div>
+    <div class="ci-2col"><div class="form-group"><label class="form-label" for="u-username">Tên đăng nhập *</label><input class="form-input" id="u-username" autocapitalize="none" required pattern="[a-z0-9._-]{3,50}" aria-describedby="u-username-h"><div class="field-hint" id="u-username-h">3–50 ký tự: chữ thường, số, . _ -</div></div>
     <div class="form-group"><label class="form-label" for="u-role">Vai trò *</label><select class="form-select" id="u-role">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${k === 'qc' ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
     <div class="ci-2col"><div class="form-group"><label class="form-label" for="u-org">Đơn vị</label><input class="form-input" id="u-org" maxlength="100" placeholder="VD: Outsourcing"></div>
-    <div class="form-group"><label class="form-label" for="u-pw">Mật khẩu tạm *</label><input class="form-input" id="u-pw" type="password" autocomplete="new-password" minlength="10" required></div></div>
+    <div class="form-group"><label class="form-label" for="u-pw">Mật khẩu tạm *</label><input class="form-input" id="u-pw" type="password" autocomplete="new-password" minlength="10" required aria-describedby="u-pw-h"><div class="field-hint" id="u-pw-h">Ít nhất 10 ký tự</div></div></div>
     <div class="login-err" id="u-err" hidden></div>
     <div class="modal-footer"><button type="button" class="btn btn-outline" onclick="closeModal()">Huỷ</button><button class="btn btn-primary" id="u-save">Tạo tài khoản</button></div></form>`);
   const f = document.getElementById('u-f') as HTMLFormElement;
+  // BUG-21: validate while typing (lỗi hiện ngay dưới ô, không đợi bấm Tạo).
+  const live = (id: string, ok: (x: string) => boolean, bad: string, good: string) => {
+    const el = document.getElementById(id) as HTMLInputElement, h = document.getElementById(id + '-h')!;
+    el.addEventListener('input', () => {
+      const x = el.value, fine = ok(x);
+      el.setAttribute('aria-invalid', String(!!x && !fine));
+      h.textContent = !x || fine ? good : bad;
+      h.classList.toggle('bad', !!x && !fine);
+    });
+  };
+  live('u-username', (x) => /^[a-z0-9._-]{3,50}$/.test(x.trim().toLowerCase()), 'Chỉ dùng chữ thường không dấu, số, . _ - và dài 3–50 ký tự', '3–50 ký tự: chữ thường, số, . _ -');
+  live('u-pw', (x) => x.length >= 10, 'Mật khẩu cần ít nhất 10 ký tự', 'Ít nhất 10 ký tự');
   f.onsubmit = async (e) => {
     e.preventDefault();
     const v = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
