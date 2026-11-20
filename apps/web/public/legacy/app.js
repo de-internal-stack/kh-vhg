@@ -301,7 +301,7 @@ function setPage(title, html, actions=''){
 
 // ═══════════════ HELPERS ═══════════════
 function getUser(id){ return USERS.find(u=>u.id===id)||{name:id,initials:'?',color:'#999'}; }
-function getPO(id){ return POS.find(p=>p.id===id)||{id,product:'?',factory:'?',buyer:'?',etd:''}; }
+function getPO(id){ return POS.find(p=>p.id===id)||{id,product:'?',factory:'?',buyer:'?',etd:'',qty:0,lines:[]}; }
 function typeInfo(key){ return TYPES[key]||{code:'??',name:key}; }
 /* Each inspection type has its own colour; chips, pickers and list avatars use it. */
 const TYPE_COLORS={WW:'#b45309',PLY:'#0f766e',DIR:'#1d4ed8',PIG:'#7c3aed',FIN:'#be123c',LCR:'#0369a1',UVC:'#a21caf',PHL:'#4d7c0f'};
@@ -318,8 +318,8 @@ function fmtDate(iso){ if(!iso) return '—'; const d=new Date(iso); return d.to
 function timeAgo(iso){ if(!iso) return ''; const diff=Date.now()-new Date(iso).getTime();
   const h=Math.floor(diff/3600000); if(h<1) return 'vừa xong'; if(h<24) return `${h}h trước`;
   return `${Math.floor(h/24)} ngày trước`; }
-function daysLeft(isoDate){ const diff=new Date(isoDate).getTime()-Date.now();
-  const d=Math.ceil(diff/86400000); return d; }
+function localISODate(d=new Date()){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function daysLeft(isoDate){ if(!isoDate) return null; const s=String(isoDate).slice(0,10); const p=s.split('-').map(Number); if(p.length<3||p.some(isNaN)) return null;  const t=new Date(); const a=Date.UTC(p[0],p[1]-1,p[2]), b=Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()); return Math.round((a-b)/86400000); }
 function avatarHtml(uid,size=28){ const u=getUser(uid);
   return `<div class="avatar" style="width:${size}px;height:${size}px;font-size:${size/2.5}px;background:${esc(u.color)}">${esc(u.initials)}</div>`; }
 function initItems(key){
@@ -582,7 +582,7 @@ function renderPOs(){
         <tbody>${rows}</tbody>
       </table>
     </div>
-  `, `${scopeTag()} ${assign?`<button class="btn btn-primary" onclick="openCreateInsp(null)">+ Tạo phiếu kiểm tra</button>`:''}`);
+  `, `${scopeTag()} ${assign?`<button class="btn btn-outline" onclick="openCreatePO()">+ Tạo PO</button> <button class="btn btn-primary" onclick="openCreateInsp(null)">+ Tạo phiếu kiểm tra</button>`:''}`);
 }
 
 function showPODetail(poId){
@@ -609,7 +609,7 @@ function showPODetail(poId){
       <div class="info-row" style="display:block"><div class="info-label">Người mua</div><div class="info-value">${esc(po.buyer)}</div></div>
       <div class="info-row" style="display:block"><div class="info-label">ETD</div><div class="info-value" style="color:${dl<7?'var(--fail)':'var(--text)'}">${fmtDate(po.etd)} (${dLeft(dl)})</div></div>
     </div>
-    <div class="section-title" style="margin:0 0 12px">PO Lines <span class="pd-cnt">${esc(L.length)} dòng · ${po.qty.toLocaleString('vi-VN')} tổng</span></div>
+    <div class="section-title" style="margin:0 0 12px">PO Lines <span class="pd-cnt">${esc(L.length)} dòng · ${(po.qty||0).toLocaleString('vi-VN')} tổng</span></div>
     <div class="tbl-wrap" style="margin-bottom:20px">
       <table><thead><tr><th>#</th><th>Item code</th><th>Product name</th><th style="text-align:right">Quantity</th></tr></thead>
       <tbody>${(po.lines||[]).map(l=>`<tr><td>${esc(l.no)}</td><td><strong>${esc(l.code)}</strong></td><td>${esc(l.name)}</td><td style="text-align:right">${l.qty.toLocaleString('vi-VN')} ${esc(l.unit)}</td></tr>`).join('')||'<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">Chưa có PO line</td></tr>'}</tbody></table>
@@ -970,7 +970,7 @@ function renderStaff(){
     const submitted=mine.filter(i=>i.status==='submitted').length;
     const doneL=mine.filter(i=>i.status==='approved');
     const rejected=mine.filter(i=>i.status==='rejected').length;
-    const onTime=doneL.length?Math.round(doneL.filter(i=>new Date(i.approvedAt)<=new Date(i.dueDate)).length/doneL.length*100):-1;
+    const onTime=doneL.length?Math.round(doneL.filter(i=>i.approvedAt&&i.dueDate&&String(i.approvedAt).slice(0,10)<=String(i.dueDate).slice(0,10)).length/doneL.length*100):-1;
     return {u,name:u.name,active:active.length,overdue,submitted,done:doneL.length,rejected,onTime,load:overdue*100+active.length*10+submitted,total:mine.length};
   });
   const idle=rows.filter(r=>r.u.role==='lead'&&!r.total);
@@ -1149,26 +1149,26 @@ function renderInspForm(id){
 }
 
 window.setResult = function(id,idx,result){
-  const ins = DB.inspections.find(i=>i.id===id);
+  const ins = DB.inspections.find(i=>i.id===id); if(!ins||!ins.checklistItems||!ins.checklistItems[idx]) return; // record gone (reassigned/deleted by sync)
   ins.checklistItems[idx].result = result;
   if(result!=='fail') ins.checklistItems[idx].severity=null;
   renderInspForm(id);
 };
 window.setSev = function(id,idx,sev){
-  const ins = DB.inspections.find(i=>i.id===id);
+  const ins = DB.inspections.find(i=>i.id===id); if(!ins||!ins.checklistItems||!ins.checklistItems[idx]) return; // record gone (reassigned/deleted by sync)
   ins.checklistItems[idx].severity = sev;
   renderInspForm(id);
 };
 window.setNote = function(id,idx,val){
-  const ins = DB.inspections.find(i=>i.id===id);
+  const ins = DB.inspections.find(i=>i.id===id); if(!ins||!ins.checklistItems||!ins.checklistItems[idx]) return; // record gone (reassigned/deleted by sync)
   ins.checklistItems[idx].note = val;
 };
 window.setFailDesc = function(id,idx,val){
-  const ins = DB.inspections.find(i=>i.id===id);
+  const ins = DB.inspections.find(i=>i.id===id); if(!ins||!ins.checklistItems||!ins.checklistItems[idx]) return; // record gone (reassigned/deleted by sync)
   ins.checklistItems[idx].failDesc = val;
 };
 window.setItemValue = function(id,idx,val){
-  const ins = DB.inspections.find(i=>i.id===id);
+  const ins = DB.inspections.find(i=>i.id===id); if(!ins||!ins.checklistItems||!ins.checklistItems[idx]) return; // record gone (reassigned/deleted by sync)
   ins.checklistItems[idx].value = val;
 };
 window.createNCRFromItem = function(id,idx){
@@ -1193,16 +1193,26 @@ function submitInsp(id){
   const unanswered = ins.checklistItems.filter(i=>!i.result).length;
   if(unanswered>0){
     openModal(`<div class="modal-title">Chưa hoàn thành</div>
-      <div style="color:var(--muted);font-size:13px;margin:12px 0">Còn <strong>${unanswered}</strong> tiêu chí chưa đánh giá. Vẫn muốn nộp?</div>
+      <div style="color:var(--muted);font-size:13px;margin:12px 0">Còn <strong>${unanswered}</strong> tiêu chí chưa đánh giá. Muốn nộp khi chưa đủ, hãy ghi lý do để Lead xem xét.</div>
+      <div class="form-group"><label class="form-label" for="inc-reason">Lý do nộp khi chưa đủ *</label>
+        <textarea class="form-textarea" id="inc-reason" rows="2" placeholder="VD: xưởng chưa có hàng mẫu cho mục 5, sẽ bổ sung khi có"></textarea></div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="closeModal()">Quay lại</button>
-        <button class="btn btn-primary" onclick="doSubmitInsp('${id}')">Nộp phiếu</button>
+        <button class="btn btn-outline" onclick="jumpToMissing('${esc(id)}')">→ Tới mục còn thiếu</button>
+        <button class="btn btn-primary" onclick="submitIncomplete('${esc(id)}')">Nộp kèm lý do</button>
       </div>`);
     return;
   }
   doSubmitInsp(id);
 }
 
+// BUG-17: nộp khi thiếu tiêu chí phải có lý do (ghi vào lịch sử phiếu cho Lead xem).
+let INC_REASON='';
+function submitIncomplete(id){
+  const r=(document.getElementById('inc-reason')?.value||'').trim();
+  if(r.length<5){ toast('Nhập lý do (ít nhất 5 ký tự)','error'); document.getElementById('inc-reason')?.focus(); return; }
+  INC_REASON='Nộp khi chưa đủ tiêu chí: '+r.slice(0,500);
+  try{ doSubmitInsp(id); } finally { INC_REASON=''; }
+}
 function doSubmitInsp(id){
   const ins = DB.inspections.find(i=>i.id===id);
   if(ins){ ins.status='submitted'; ins.submittedAt=new Date().toISOString(); saveDB(); }
@@ -1225,7 +1235,7 @@ function renderInspections(){
   const tabs=['all','draft','submitted','approved','rejected'];
   const tabLabels={all:'Tất cả',draft:'Đang làm',submitted:'Đã nộp',approved:'Đã duyệt',rejected:'Bị trả lại'};
   const inTab=(i,t)=>t==='all'||i.status===t||(t==='draft'&&i.status==='pending');
-  const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
+  const dayStart=d=>{const x=(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d))?new Date(d+'T00:00'):new Date(d);x.setHours(0,0,0,0);return x;}; // 'YYYY-MM-DD' = local day, not UTC
   function drawTab(tab){
     if(tab) F.tab=tab;
     const today=dayStart(new Date());
@@ -1233,7 +1243,7 @@ function renderInspections(){
     if(F.preset==='today'){from=today;to=new Date(today.getTime()+86399999);}
     if(F.preset==='7d'){ if(F.field==='due'){from=today;to=new Date(today.getTime()+7*86400000);} else {from=new Date(today.getTime()-6*86400000);to=new Date(today.getTime()+86399999);} }
     if(F.preset==='month'){from=new Date(today.getFullYear(),today.getMonth(),1);to=new Date(today.getFullYear(),today.getMonth()+1,0,23,59,59);}
-    const dateOf=i=>{const v=F.field==='due'?i.dueDate:insCreated(i);return v?new Date(v):null;};
+    const dateOf=i=>{const v=F.field==='due'?i.dueDate:insCreated(i);return v?(/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00'):new Date(v)):null;};
     const q=F.q.trim().toLowerCase();
     let insps = mine.filter(i=>inTab(i,F.tab))
       .filter(i=>!F.type||i.type===F.type)
@@ -1245,7 +1255,7 @@ function renderInspections(){
     const rows = insps.map(ins=>{
       const pc=passCount(ins.checklistItems);
       const od=ins.dueDate&&new Date(ins.dueDate)<today&&!['submitted','approved'].includes(ins.status);
-      const act=['pending','draft','rejected'].includes(ins.status)?`startInspection('${ins.id}')`:`showInspDetail('${ins.id}')`;
+      const act=['pending','draft','rejected'].includes(ins.status)?`startInspection('${esc(ins.id)}')`:`showInspDetail('${esc(ins.id)}')`;
       return `<tr onclick="${act}" style="cursor:pointer">
         <td>${typeAv(ins.type)}<strong>${esc(ins.id)}</strong></td>
         <td data-label="Loại">${typeChip(ins.type)}</td>
@@ -1381,9 +1391,6 @@ function renderSettings(){
       <div style="font-weight:600;margin-bottom:16px">Quản lý dữ liệu</div>
       <div class="info-row"><span class="info-label">Phiếu kiểm tra</span><span class="info-value">${esc(DB.inspections.length)}</span></div>
       <div class="info-row"><span class="info-label">NCR</span><span class="info-value">${esc(DB.ncrs.length)}</span></div>
-      <div style="margin-top:16px">
-        <button class="btn btn-danger" onclick="resetDB()">🔄 Reset demo data</button>
-      </div>
     </div>
     <div class="card" style="max-width:500px;margin-top:14px">
       <div style="font-weight:600;margin-bottom:12px">Thông tin</div>
@@ -1433,7 +1440,7 @@ function showCAPADetail(id){
       ${[c.why1,c.why2,c.why3,c.why4,c.why5].filter(Boolean).map((w,i)=>`
         <div style="display:flex;gap:8px;margin-bottom:8px;font-size:13px">
           <span style="font-weight:700;color:var(--accent);flex-shrink:0">Why ${i+1}:</span>
-          <span>${w}</span>
+          <span>${esc(w)}</span>
         </div>`).join('')}
     </div>
     <div style="margin-bottom:12px">
@@ -1518,24 +1525,27 @@ function renderLoading(){
           <div style="font-weight:700">${esc(l.id)} · ${esc(l.containerNo||'Chưa có số')}</div>
           <div style="font-size:12px;color:var(--muted)">${esc(l.poId)} · ${fmtDate(l.date)}</div>
         </div>
-        <span class="badge ${l.status==='done'?'approved':'pending'}">${l.status==='done'?'Đã đóng':'Đang đóng'}</span>
+        ${loadBadge(l)}
       </div>
     </div>`).join('') || '<div class="empty-state"><div class="es-icon">🚢</div><p>Chưa có lệnh đóng container</p></div>';
 
   setPage('Đóng container', cards,
-    `<button class="btn btn-primary" onclick="openCreateLoadModal()">+ Tạo lệnh đóng</button>`);
+    can('assign')?`<button class="btn btn-primary" onclick="openCreateLoadModal()">+ Tạo lệnh đóng</button>`:'');
 }
 
 window.openCreateLoadModal = function(){
   const poOpts = POS.map(p=>`<option value="${esc(p.id)}">${esc(p.id)} — ${esc(p.product)}</option>`).join('');
   const qcOpts = USERS.filter(u=>u.role==='qc').map(u=>`<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
-  const today = new Date().toISOString().split('T')[0];
+  const today = localISODate();
   openModal(`
     <div class="modal-title">Tạo lệnh đóng container</div>
-    <div class="form-group"><label class="form-label">PO *</label><select class="form-select" id="load-po">${poOpts}</select></div>
+    <div class="form-group"><label class="form-label" for="load-po">PO *</label>
+      <input class="form-input" id="load-po-q" placeholder="Tìm PO, sản phẩm, nhà máy…" autocomplete="off" aria-label="Tìm PO" oninput="filterLoadPO(this.value)" style="margin-bottom:6px">
+      <select class="form-select" id="load-po">${poOpts}</select></div>
     <div class="form-group"><label class="form-label">Số container</label><input class="form-input" id="load-container" placeholder="VD: CSQU3054383 (để trống nếu chưa có)"></div>
     <div class="form-group"><label class="form-label">Ngày đóng hàng</label><input type="date" class="form-input" id="load-date" value="${today}"></div>
     <div class="form-group"><label class="form-label">Phân công QC *</label><select class="form-select" id="load-qc">${qcOpts}</select></div>
+    <div class="form-group"><label class="form-label">Ghi chú / hướng dẫn cho QC</label><textarea class="form-textarea" id="load-note" rows="2" placeholder="VD: kiểm hút ẩm 10 gói, chụp seal…"></textarea></div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
       <button class="btn btn-primary" onclick="submitCreateLoad()">Tạo lệnh →</button>
@@ -1543,6 +1553,12 @@ window.openCreateLoadModal = function(){
   `);
 };
 
+function filterLoadPO(q){
+  const sel=document.getElementById('load-po'); if(!sel) return;
+  const t=String(q||'').trim().toLowerCase(); let first=null;
+  [...sel.options].forEach(o=>{const po=getPO(o.value);const hit=!t||[po.id,po.product,po.factory,po.buyer].join(' ').toLowerCase().includes(t);o.hidden=!hit;o.disabled=!hit;if(hit&&!first)first=o;});
+  if(sel.selectedOptions[0]?.hidden&&first) sel.value=first.value;
+}
 window.submitCreateLoad = function(){
   const poId = document.getElementById('load-po').value;
   const containerNo = normContainerNo(document.getElementById('load-container').value);
@@ -1555,50 +1571,163 @@ window.submitCreateLoad = function(){
   const tpl = TEMPLATES.loading;
   const checklistItems = tpl.map(([itemId,label,spec,type])=>({id:itemId,label,spec,type,result:null,note:'',value:''}));
   DB.loads.push({id,poId,containerNo,date:date||new Date().toISOString().split('T')[0],
-    assignedTo:qcId,createdBy:ME.id,status:'open',checklistItems,createdAt:new Date().toISOString()});
+    assignedTo:qcId,createdBy:ME.id,status:'open',checklistItems,note:(document.getElementById('load-note')?.value||'').trim().slice(0,1000),createdAt:new Date().toISOString()});
   saveDB(); closeModal(); toast(`Đã tạo ${id}`,'success'); renderLoading();
 };
 
+// ── Đóng container: QC nhập số liệu/ghi chú/ảnh → Nộp → Lead Duyệt (khoá) hoặc Trả lại kèm lý do → Xuất báo cáo ──
+const LOAD_ST={open:['pending','Đang đóng'],rejected:['rejected','Bị trả lại'],submitted:['submitted','Chờ duyệt'],done:['submitted','Chờ duyệt'],approved:['approved','Đã duyệt']};
+function loadBadge(l){const s=LOAD_ST[l.status]||LOAD_ST.open;return `<span class="badge ${s[0]}">${s[1]}</span>`;}
+function loadEditable(l){ // QC được giao sửa khi đang đóng/bị trả lại; Lead/Admin sửa đến khi duyệt
+  if(l.status==='approved') return false;
+  if(can('assign')) return true;
+  return l.assignedTo===ME.id&&(!l.status||l.status==='open'||l.status==='rejected');
+}
+function loadFind(id){return (DB.loads||[]).find(x=>x.id===id);}
 window.showLoadDetail = function(id){
-  const l = DB.loads.find(x=>x.id===id);
-  if(!l) return;
-  const u = getUser(l.assignedTo);
+  const l = loadFind(id); if(!l) return;
+  const u = getUser(l.assignedTo), ed = loadEditable(l), sid = esc(id);
   const answered = l.checklistItems.filter(i=>i.result).length;
   const items = l.checklistItems.map((item,idx)=>`
-    <div class="review-item">
-      <div style="flex:1">
+    <div class="review-item ld-item">
+      <div style="flex:1;min-width:0">
         <div class="ri-label">${idx+1}. ${esc(item.label)}</div>
         ${item.spec?`<div class="ri-note">${esc(item.spec)}</div>`:''}
+        ${item.type==='number'?`<div class="ld-val"><input class="form-input" type="number" inputmode="decimal" placeholder="Nhập số…" value="${esc(item.value??'')}" ${ed?'':'disabled'} onchange="setLoadVal('${sid}',${idx},this.value)"></div>`:''}
+        ${ed?`<input class="form-input ld-note" placeholder="Ghi chú…" value="${esc(item.note||'')}" onchange="setLoadNote('${sid}',${idx},this.value)">`:(item.note?`<div class="ri-note">📝 ${esc(item.note)}</div>`:'')}
       </div>
-      <div style="display:flex;gap:4px">
-        ${['pass','fail','na'].map(r=>`<button class="btn btn-sm ${item.result===r?(r==='pass'?'btn-success':r==='fail'?'btn-danger':'btn-outline'):'btn-outline'}" onclick="setLoadItem('${id}',${idx},'${r}')">${r==='pass'?'ĐẠT':r==='fail'?'✗':'N/A'}</button>`).join('')}
+      <div class="ld-res">
+        ${['pass','fail','na'].map(r=>`<button class="btn btn-sm ${item.result===r?(r==='pass'?'btn-success':r==='fail'?'btn-danger':'btn-outline'):'btn-outline'}" ${ed?'':'disabled'} onclick="setLoadItem('${sid}',${idx},'${r}')">${r==='pass'?'ĐẠT':r==='fail'?'LỖI':'N/A'}</button>`).join('')}
       </div>
     </div>`).join('');
-
-  openPanel(`Loading: ${l.id}`, `
+  const isQC = l.assignedTo===ME.id;
+  const actions = [];
+  if(ed && isQC) actions.push(`<button class="btn btn-primary" onclick="submitLoad('${sid}')">Nộp để Lead duyệt →</button>`);
+  if(can('assign') && (l.status==='submitted'||l.status==='done')){
+    actions.push(`<button class="btn btn-success" onclick="approveLoad('${sid}')">✓ Duyệt</button>`);
+    actions.push(`<button class="btn btn-outline" onclick="rejectLoad('${sid}')">↩ Trả lại</button>`);
+  }
+  actions.push(`<button class="btn btn-outline" onclick="printLoad('${sid}')">⎙ Xuất báo cáo</button>`);
+  openPanel(`Đóng container: ${l.id}`, `
+    <div style="margin-bottom:10px">${loadBadge(l)}</div>
+    ${l.status==='rejected'&&l.rejectReason?`<div class="ld-warn">↩ Lead trả lại: ${esc(l.rejectReason)}</div>`:''}
+    ${l.note?`<div class="ld-memo">📝 Ghi chú giao việc: ${esc(l.note)}</div>`:''}
     <div class="info-row"><span class="info-label">PO</span><span class="info-value">${esc(l.poId)}</span></div>
-    <div class="info-row"><span class="info-label">Container</span><span class="info-value">${esc(l.containerNo||'—')}</span></div>
-    <div class="info-row"><span class="info-label">Ngày</span><span class="info-value">${fmtDate(l.date)}</span></div>
+    <div class="info-row"><span class="info-label">Container</span><span class="info-value">${ed?`<input class="form-input" value="${esc(l.containerNo||'')}" placeholder="VD: MSUN6953843" onchange="setLoadHeader('${sid}','containerNo',this.value)">`:esc(l.containerNo||'—')}</span></div>
+    <div class="info-row"><span class="info-label">Ngày đóng</span><span class="info-value">${ed?`<input class="form-input" type="date" value="${esc(l.date||'')}" onchange="setLoadHeader('${sid}','date',this.value)">`:fmtDate(l.date)}</span></div>
     <div class="info-row"><span class="info-label">QC</span><span class="info-value">${esc(u.name)}</span></div>
-    <div style="margin:16px 0;font-size:13px;color:var(--muted)">${answered}/${esc(l.checklistItems.length)} tiêu chí đã kiểm</div>
+    ${l.approvedAt?`<div class="info-row"><span class="info-label">Duyệt</span><span class="info-value">${esc(getUser(l.approvedBy).name||'')} · ${fmtDate(l.approvedAt)}</span></div>`:''}
+    <div style="margin:16px 0;font-size:13px;color:var(--muted)">${answered}/${esc(l.checklistItems.length)} tiêu chí đã kiểm${ed?'':' · 🔒 chỉ xem'}</div>
     ${items}
-    ${l.status!=='done'?`<div style="margin-top:16px"><button class="btn btn-success" onclick="finalizeLoad('${id}')">✓ Hoàn thành đóng container</button></div>`:'<div class="badge approved" style="margin-top:16px">Đã hoàn thành</div>'}
+    <div class="ld-actions">${actions.join('')}</div>
   `);
 };
-
-window.setLoadItem = function(id,idx,result){
-  const l = DB.loads.find(x=>x.id===id);
-  if(!l) return;
-  l.checklistItems[idx].result=result;
-  saveDB(); showLoadDetail(id);
+window.setLoadItem = function(id,idx,result){ const l=loadFind(id); if(!l||!loadEditable(l)) return; l.checklistItems[idx].result=result; saveDB(); showLoadDetail(id); };
+window.setLoadVal = function(id,idx,v){ const l=loadFind(id); if(!l||!loadEditable(l)) return; l.checklistItems[idx].value=String(v).trim(); saveDB(); };
+window.setLoadNote = function(id,idx,v){ const l=loadFind(id); if(!l||!loadEditable(l)) return; l.checklistItems[idx].note=String(v).slice(0,1000); saveDB(); };
+window.setLoadHeader = function(id,key,v){
+  const l=loadFind(id); if(!l||!loadEditable(l)||(key!=='containerNo'&&key!=='date')) return;
+  if(key==='containerNo'){ v=normContainerNo(v); if(v&&!isValidISO6346(v)) toast(`"${v}" không khớp số kiểm tra ISO 6346 — đã lưu, hãy đối chiếu lại trên vỏ container`,'warning'); }
+  l[key]=v; saveDB();
+};
+window.submitLoad = function(id){
+  const l=loadFind(id); if(!l||!loadEditable(l)) return;
+  const miss=l.checklistItems.filter(i=>!i.result||(i.type==='number'&&i.result!=='na'&&String(i.value??'')===''));
+  if(miss.length){ toast(`Còn ${miss.length} mục chưa kiểm hoặc chưa nhập số (vd: ${miss[0].label})`,'error'); return; }
+  l.status='submitted'; l.submittedAt=new Date().toISOString(); l.completedAt=l.submittedAt;
+  saveDB(); closePanel(); toast('Đã nộp — chờ Lead duyệt ✓','success'); renderLoading();
+};
+window.approveLoad = function(id){
+  const l=loadFind(id); if(!l||!can('assign')) return;
+  l.status='approved'; l.approvedAt=new Date().toISOString(); l.approvedBy=ME.id; l.rejectReason='';
+  saveDB(); showLoadDetail(id); toast('Đã duyệt lệnh đóng container ✓','success'); renderLoading();
+};
+window.rejectLoad = function(id){
+  const l=loadFind(id); if(!l||!can('assign')) return;
+  const r=prompt('Lý do trả lại cho QC:'); if(r===null) return;
+  if(!r.trim()){ toast('Cần nhập lý do','error'); return; }
+  l.status='rejected'; l.rejectReason=r.trim().slice(0,1000);
+  saveDB(); showLoadDetail(id); toast('Đã trả lại cho QC','success'); renderLoading();
+};
+window.finalizeLoad = window.submitLoad; // tên cũ
+window.printLoad = function(id){
+  const l=loadFind(id); if(!l) return; const po=getPO(l.poId), u=getUser(l.assignedTo);
+  const rl={pass:'ĐẠT',fail:'LỖI',na:'N/A'};
+  const rows=l.checklistItems.map((it,k)=>`<tr><td>${k+1}</td><td>${esc(it.label)}<div class="sp">${esc(it.spec||'')}</div></td><td>${esc(it.value??'')}</td><td class="r-${esc(it.result||'')}">${rl[it.result]||'—'}</td><td>${esc(it.note||'')}</td></tr>`).join('');
+  const photos=l.checklistItems.flatMap((it,k)=>(it.photos||[]).map(p=>`<figure><img src="${esc(p.url)}"><figcaption>${k+1}. ${esc(it.label)}</figcaption></figure>`)).join('');
+  const w=window.open('','_blank'); if(!w){ toast('Trình duyệt chặn cửa sổ in — cho phép popup rồi thử lại','error'); return; }
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Loading report ${esc(l.containerNo||l.id)}</title>
+  <style>body{font:13px Arial,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}.sp{color:#666;font-size:11px}.r-pass{color:#15803d;font-weight:700}.r-fail{color:#b91c1c;font-weight:700}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}figure{margin:0}img{width:100%;border:1px solid #ccc}figcaption{font-size:11px;color:#555}</style>
+  <h1>CONTAINER LOADING REPORT</h1>
+  <table><tr><th>PO#</th><td>${esc(l.poId)}</td><th>Container No.</th><td>${esc(l.containerNo||'')}</td></tr>
+  <tr><th>Product</th><td>${esc(po.product)}</td><th>Loading date</th><td>${fmtDate(l.date)}</td></tr>
+  <tr><th>Factory</th><td>${esc(po.factory)}</td><th>QC</th><td>${esc(u.name)}</td></tr>
+  <tr><th>Status</th><td>${(LOAD_ST[l.status]||LOAD_ST.open)[1]}</td><th>Approved</th><td>${l.approvedAt?esc(getUser(l.approvedBy).name||'')+' · '+fmtDate(l.approvedAt):'—'}</td></tr></table>
+  <table><tr><th>#</th><th>Check item</th><th>Value</th><th>Result</th><th>Note</th></tr>${rows}</table>
+  ${photos?`<h3>Photos</h3><div class="g">${photos}</div>`:''}`);
+  w.document.close(); setTimeout(()=>w.print(),400);
 };
 
-window.finalizeLoad = function(id){
-  const l = DB.loads.find(x=>x.id===id);
-  if(!l) return;
-  l.status='done'; l.completedAt=new Date().toISOString();
-  saveDB(); closePanel(); toast('Đã hoàn thành đóng container ✓','success'); renderLoading();
-};
+// ── Tạo PO thủ công (dự phòng khi Base chưa nối) — Lead/Admin; ghi qua API admin rồi đồng bộ về ──
+let PO_NEW_LINES = 1;
+function poLineRow(k){
+  return `<div class="pn-line" data-k="${k}">
+    <input class="form-input" data-f="code" placeholder="Mã hàng *">
+    <input class="form-input" data-f="name" placeholder="Tên hàng *">
+    <input class="form-input" data-f="qty" type="number" inputmode="numeric" min="0" placeholder="SL *">
+    <input class="form-input" data-f="unit" placeholder="ĐVT" value="pcs">
+  </div>`;
+}
+function openCreatePO(){
+  if(!can('assign')){ toast('Chỉ Lead/Admin được tạo PO','error'); return; }
+  PO_NEW_LINES = 1;
+  openModal(`
+    <div class="modal-title">Tạo PO thủ công</div>
+    <div class="modal-sub">Dùng khi PO chưa về từ Base. Nếu sau đó Base gửi PO cùng số, thông tin sẽ được cập nhật theo Base.</div>
+    <div class="ci-2col">
+      <div class="form-group"><label class="form-label">Số PO *</label><input class="form-input" id="pn-id" placeholder="VD: 56191"></div>
+      <div class="form-group"><label class="form-label">Ngày giao (ETD)</label><input type="date" class="form-input" id="pn-etd"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Sản phẩm *</label><input class="form-input" id="pn-product" placeholder="Tên sản phẩm chính"></div>
+    <div class="ci-2col">
+      <div class="form-group"><label class="form-label">Nhà máy *</label><input class="form-input" id="pn-factory" list="pn-factories"></div>
+      <div class="form-group"><label class="form-label">Người mua *</label><input class="form-input" id="pn-buyer" list="pn-buyers"></div>
+    </div>
+    <datalist id="pn-factories">${[...new Set(POS.map(p=>p.factory).filter(x=>x&&x!=='?'))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <datalist id="pn-buyers">${[...new Set(POS.map(p=>p.buyer).filter(x=>x&&x!=='?'))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="form-group"><label class="form-label">Dòng hàng (PO lines) *</label>
+      <div id="pn-lines">${poLineRow(0)}</div>
+      <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addPOLine()">+ Thêm dòng</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" id="pn-save" onclick="submitCreatePO()">Tạo PO →</button>
+    </div>`);
+}
+function addPOLine(){ document.getElementById('pn-lines').insertAdjacentHTML('beforeend',poLineRow(PO_NEW_LINES++)); }
+async function submitCreatePO(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  let num=v('pn-id').replace(/^PO[-\s]*/i,'');
+  if(!/^[A-Za-z0-9._-]{1,74}$/.test(num)){ toast('Số PO chỉ gồm chữ, số, . _ - (không dấu cách)','error'); return; }
+  const id='PO-'+num;
+  const product=v('pn-product'), factory=v('pn-factory'), buyer=v('pn-buyer'), etd=v('pn-etd')||null;
+  if(!product||!factory||!buyer){ toast('Điền Sản phẩm, Nhà máy, Người mua','error'); return; }
+  const lines=[...document.querySelectorAll('#pn-lines .pn-line')].map(r=>{const g=f=>(r.querySelector(`[data-f="${f}"]`).value||'').trim();
+    return {code:g('code'),name:g('name'),qty:g('qty'),unit:g('unit')||'pcs'};}).filter(l=>l.code||l.name||l.qty);
+  if(!lines.length){ toast('Cần ít nhất 1 dòng hàng','error'); return; }
+  const bad=lines.find(l=>!l.code||!l.name||l.qty===''||!(Number(l.qty)>=0)||!Number.isInteger(Number(l.qty)));
+  if(bad){ toast('Mỗi dòng cần Mã, Tên và Số lượng (số nguyên ≥ 0)','error'); return; }
+  if(POS.some(p=>p.id===id)&&!confirm(`${id} đã có — ghi đè thông tin PO này?`)) return;
+  const btn=document.getElementById('pn-save'); if(btn){btn.disabled=true;btn.textContent='Đang lưu…';}
+  try{
+    await window.__vhg.savePO(id,{product,factory,buyer,etd,lines:lines.map(l=>({...l,qty:Number(l.qty)}))});
+    closeModal(); toast(`Đã tạo ${id} ✓`,'success');
+    if(CURRENT_PAGE==='pos') renderPOs();
+  }catch(e){
+    toast(e&&e.kind==='network'?'Tạo PO cần có mạng — thử lại khi online':((e&&e.message)||'Không tạo được PO'),'error');
+    if(btn){btn.disabled=false;btn.textContent='Tạo PO →';}
+  }
+}
 
 // ── PDF EXPORT ──
 function printReport(insId){
@@ -1739,6 +1868,9 @@ function ensureDB(){
     if(i.submittedAt) i.history.push({at:i.submittedAt,by:i.assignedTo,action:'submit'});
   });
   const i1 = DB.inspections.find(i=>i.id==='INS-001'); if(i1) i1.followers=['mer1'];
+  // QA BUG-9: prototype seed records are created by the server demo seed (reset-demo), never by the client —
+  // client-made records/notifications 'by:system' are rejected on sync and pollute real data.
+  if(window.__vhgClientSeed){
   if(!DB.inspections.some(i=>i.type==='PHL')) DB.inspections.push({id:'INS-009',type:'PHL',poId:'DOOR-TRIAL-GALAXY',assignedTo:'qc1',createdBy:'lead1',
     dueDate:new Date(Date.now()+4*86400000).toISOString(),status:'pending',submittedAt:null,checklistItems:null,photos:[],
     history:[{at:ago(5),by:'lead1',action:'assign',to:'qc1'}],followers:['mer1']});
@@ -1749,6 +1881,7 @@ function ensureDB(){
    ['qc1','Mr. Tín giao INS-006 (PO-48150) cho bạn',{kind:'insp',id:'INS-006'},30],
    ['mer1','Bạn được thêm theo dõi INS-001 (PO-48150)',{kind:'insp',id:'INS-001'},3]
   ].forEach(([to,text,ref,h],k)=>DB.notifications.push({id:'N-seed-'+k,to,text,ref,at:ago(h),read:false,by:'system'}));
+  }
 }
 
 // ── photos ──
@@ -1909,7 +2042,7 @@ window.submitCreateInsp=function(...a){
     const ins=gi(id), before=ins&&ins.status;
     const r=orig.call(this,id,...a);
     if(ins && ins.status!==before){
-      logHist(ins,act,act==='reject'?{reason:ins.rejectReason}:{});
+      logHist(ins,act,act==='reject'?{reason:ins.rejectReason}:(act==='submit'&&INC_REASON)?{reason:INC_REASON}:{});
       const leads=act==='submit'?USERS.filter(u=>u.role==='lead').map(u=>u.id):[];
       notify(inspTargets(ins).concat(leads),`${ME.name} ${txt} ${id} (${ins.poId})`,{kind:'insp',id});
       saveDB(); updateBell();
@@ -2043,7 +2176,7 @@ window.showLoadDetail=function(id){
     const n=(it.photos||[]).length;
     el.style.flexWrap='wrap';
     el.insertAdjacentHTML('beforeend',`<div style="flex-basis:100%">${thumbsHtml(it.photos,j=>`delLoadPhoto('${id}',${idx},${j})`)}
-      <button class="btn btn-outline btn-sm" style="margin-top:6px" onclick="addLoadPhotos('${id}',${idx})">📷 Ảnh${n?` (${n})`:''}</button></div>`);
+      ${loadEditable(l)?`<button class="btn btn-outline btn-sm" style="margin-top:6px" onclick="addLoadPhotos('${esc(id)}',${idx})">📷 Ảnh${n?` (${n})`:''}</button>`:''}</div>`);
   });
 };
 
@@ -2100,7 +2233,7 @@ window.renderPOs=function(){
   }).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">${ME.role==='mer'?'Chưa có PO nào bạn theo dõi':ME.role==='qc'?'Chưa có PO nào được giao cho bạn':'Chưa có PO'}</td></tr>`;
   setPage('Purchase Orders',`<div class="tbl-wrap"><table class="rt">
     <thead><tr><th>PO#</th><th>Sản phẩm</th><th>Nhà máy</th><th>Người mua</th><th>ETD</th><th>Phiếu KT</th><th>Xuất hàng</th><th>Hành động</th></tr></thead>
-    <tbody>${rows}</tbody></table></div>`,`${scopeTag()} ${assign?`<button class="btn btn-primary" onclick="openCreateInsp(null)">+ Tạo phiếu kiểm tra</button>`:''}`);
+    <tbody>${rows}</tbody></table></div>`,`${scopeTag()} ${assign?`<button class="btn btn-outline" onclick="openCreatePO()">+ Tạo PO</button> <button class="btn btn-primary" onclick="openCreateInsp(null)">+ Tạo phiếu kiểm tra</button>`:''}`);
 };
 /* PO lines table: base columns + every extra attribute column sent by the PO source (merged detail tables). */
 function poLinesTable(po){
@@ -2145,7 +2278,7 @@ window.showPODetail=function(poId){
       <div class="info-row" style="display:block"><div class="info-label">Người mua</div><div class="info-value">${esc(po.buyer)}</div></div>
       <div class="info-row" style="display:block"><div class="info-label">ETD</div><div class="info-value" style="color:${dl<7?'var(--fail)':'var(--text)'}">${fmtDate(po.etd)} (${dLeft(dl)})</div></div>
     </div>`}
-    <details class="pd-lines" ${(()=>{let v=null;try{v=localStorage.getItem('vhg-pdlines-open')}catch(e){}return (v===null?innerWidth>640:v==='1')?'open':''})()} ontoggle="rememberOpen(this,'vhg-pdlines-open')"><summary class="section-title pd-sum">PO Lines (${(po.lines||[]).length} dòng · ${po.qty.toLocaleString('vi-VN')} tổng)</summary>
+    <details class="pd-lines" ${(()=>{let v=null;try{v=localStorage.getItem('vhg-pdlines-open')}catch(e){}return (v===null?innerWidth>640:v==='1')?'open':''})()} ontoggle="rememberOpen(this,'vhg-pdlines-open')"><summary class="section-title pd-sum">PO Lines (${(po.lines||[]).length} dòng · ${(po.qty||0).toLocaleString('vi-VN')} tổng)</summary>
     ${mLines}<div class="tbl-wrap pd-d" style="margin-bottom:20px">
       ${poLinesTable(po)}
     </div></details>
@@ -2336,7 +2469,7 @@ function linesOf(ins){
   return ids.flatMap(pid=>(getPO(pid).lines||[]).map(l=>({...l,po:pid})));
 }
 const partOf=l=>/^Mặt hộc/i.test(l.name)?'Mặt hộc':/cabinet/i.test(l.name)?'Cabinet set':/^Frame/i.test(l.name)?'Frame':/^Door/i.test(l.name)?'Door':'Cánh';
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localISODate();
 
 function initDoc(ins){
   const po=getPO(ins.poId),u=getUser(ins.assignedTo),L=linesOf(ins);
@@ -2686,6 +2819,7 @@ window.ensureDB=function(){
     else if(ins.type==='PIG'){initDoc(ins);}
   });
   const n1=DB.ncrs.find(n=>n.id==='NCR-0311-01');if(n1)n1.checkpointLabel='Finishing stage';
+  if(!window.__vhgClientSeed) return; // QA BUG-9 (see ensureDB)
   const have=new Set(DB.inspections.map(i=>i.id));
   seedDocInspections().forEach(ins=>{if(have.has(ins.id))return;ins.history=[{at:ago(120),by:'lead1',action:'assign',to:ins.assignedTo}];if(ins.submittedAt)ins.history.push({at:ins.submittedAt,by:ins.assignedTo,action:'submit'});if(ins.status==='approved')ins.history.push({at:ins.approvedAt,by:'lead1',action:'approve'});DB.inspections.push(ins);});
   const addN=n=>{if(!DB.ncrs.find(x=>x.id===n.id))DB.ncrs.push(Object.assign({photos:[],followers:[],closedAt:null},n));};
@@ -2949,7 +3083,7 @@ window.mSearchOpen=function(){document.querySelector('.topbar').classList.add('s
       return row({on,title:e(n.id),badge:pill(VL[n.severity]||n.severity,TONE[n.severity])+(CURRENT_PAGE==='dashboard'?'':pill(NL[n.status]||n.status,TONE[n.status])),sub:e(n.poId)+(n.checkpointLabel?` · ${e(n.checkpointLabel)}`:''),meta:e(n.desc)});}
     if(fn==='showCAPADetail'){const c=(DB.capas||[]).find(x=>x.id===id);if(!c)return null;const cl=c.status==='closed';
       return row({on,title:e(c.id),badge:pill(cl?'Đã đóng':'Đang mở',cl?'ok':'warn'),sub:`${e(c.ncrId||'')} · ${e(c.poId||'')}`,meta:`${e(getUser(c.responsible).name)} · Hạn ${fmtDate(c.dueDate)}`});}
-    if(fn==='showLoadDetail'){const l=(DB.loadings||[]).find(x=>x.id===id);if(!l)return null;
+    if(fn==='showLoadDetail'){const l=(DB.loads||[]).find(x=>x.id===id);if(!l)return null;
       return row({on,title:e(l.id),sub:`${e(l.containerNo||'Chưa có số')}`,meta:`${e(l.poId)} · ${fmtDate(l.date)}`});}
     return null;
   }
@@ -2999,7 +3133,6 @@ window.renderMore=function(){
     <div class="section-title">Tài khoản</div>
     <div class="mo-card">
       ${row('Giao diện',dark?'Tối':'Sáng','toggleTheme();renderMore()',`<span class="mo-pill">→ ${dark?'Sáng':'Tối'}</span>`)}
-      ${row('Reset dữ liệu demo','Về trạng thái ban đầu','resetDB()','')}
       ${row('Đăng xuất','','doLogout()','','mo-out')}
     </div>
     <div class="mo-foot">VHG QC · PWA · build 1.0</div>`);
@@ -3010,6 +3143,15 @@ function dfPager(){
   const root=document.getElementById('df-root');if(!root)return;
   root.querySelectorAll(':scope>.dfp-bar,:scope>.dfp-nav').forEach(x=>x.remove());
   root.querySelectorAll('.dfp-hid').forEach(x=>x.classList.remove('dfp-hid'));
+  // BUG-16: name every unlabeled field for screen readers (row header / column header / placeholder).
+  root.querySelectorAll('select,input:not([type=hidden]),textarea').forEach(el=>{
+    if(el.getAttribute('aria-label')||(el.id&&root.querySelector(`label[for="${CSS.escape(el.id)}"]`))) return;
+    const td=el.closest('td'), tr=el.closest('tr');
+    let t=tr?((tr.querySelector('th')||tr.querySelector('td:not(:has(select,input,textarea))'))?.textContent||''):'';
+    if(!t&&td){const tbl=td.closest('table');const h=tbl&&tbl.querySelectorAll('thead th, tr:first-child th')[td.cellIndex];t=h?h.textContent:'';}
+    t=(t||el.placeholder||'').replace(/\s+/g,' ').trim();
+    if(t) el.setAttribute('aria-label',t.slice(0,90));
+  });
   const kids=[...root.children];const groups=[];let cur={t:'Thông tin chung',els:[]};
   kids.forEach(el=>{const sec=el.matches('.df-sec')?el:(el.firstElementChild&&el.firstElementChild.matches('.df-sec')?el.firstElementChild:null);
     if(sec){if(cur.els.length)groups.push(cur);let t=sec.textContent.trim().replace(/^[IVX]+\.\s*/,'').split(/\s*[\/–(]\s*|\s+[\u4e00-\u9fff]/)[0].trim();if(/^KẾT LUẬN/i.test(t))t='Kết luận';t=t.charAt(0)+t.slice(1).toLowerCase();cur={t,els:[el]};}
@@ -3026,6 +3168,36 @@ function dfPager(){
 }
 window.dfGo=function(k){DF_PG[CURRENT_INSP]=k;dfPager();dfAutoH();const r=document.getElementById('df-root');if(r){const y=r.getBoundingClientRect().top+scrollY-60;scrollTo({top:Math.max(0,y),behavior:'instant'});}};
 {const _h=hoistMode;hoistMode=function(){_h();dfPager();};}
+// BUG-19: nhảy tới tiêu chí đầu tiên chưa đánh giá (mở đúng trang "Mục x/N" rồi cuộn tới, tô sáng).
+function dfMissingEl(ins){
+  const it=(ins.checklistItems||[]).find(i=>!i.result); if(!it) return null;
+  const key=String(it.label||'').split(/\s*[·\/(]\s*/)[0].trim().slice(0,40).toLowerCase();
+  const scope=document.getElementById('df-root')||document.getElementById('page-content')||document.body;
+  if(!key) return null;
+  let best=null;
+  scope.querySelectorAll('tr,.check-item,.review-item,.df-row,label,td,div').forEach(el=>{
+    if(best||el.children.length>40) return;
+    if((el.textContent||'').toLowerCase().includes(key)&&!el.querySelector('tr')) best=el.closest('tr')||el;
+  });
+  return best;
+}
+function jumpToMissing(id){
+  closeModal();
+  const ins=gi(id); if(!ins) return;
+  const el=dfMissingEl(ins);
+  if(!el){ toast('Không tìm thấy vị trí mục còn thiếu — hãy xem các mục chưa chọn kết quả','error'); return; }
+  const root=document.getElementById('df-root');
+  if(root&&root.contains(el)){
+    const top=[...root.children].find(c=>c.contains(el));
+    let k=-1,started=false;
+    for(const c of root.children){ if(c.matches('.dfp-bar,.dfp-nav'))continue;
+      const sec=c.matches('.df-sec')||(c.firstElementChild&&c.firstElementChild.matches('.df-sec'));
+      if(sec||!started){ if(sec||k<0)k++; started=true; }
+      if(c===top) break; }
+    if(k>=0&&root.querySelector('.dfp-bar')) dfGo(k);
+  }
+  setTimeout(()=>{ el.scrollIntoView({block:'center'}); el.classList.add('miss-hl'); setTimeout(()=>el.classList.remove('miss-hl'),2500); },50);
+}
 // Tìm PO trong modal tạo phiếu
 window.poPick=function(q,focus){
   const l=document.getElementById('ci-po-l'),sel=document.getElementById('ci-po');if(!l||!sel)return;

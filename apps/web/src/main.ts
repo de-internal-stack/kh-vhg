@@ -10,7 +10,7 @@ import { SyncEngine } from './core/sync';
 import { newId } from './core/ids';
 import { thumbUrlOf } from './core/attachments';
 import * as auth from './core/auth';
-import { ApiError } from './core/api';
+import { ApiError, api } from './core/api';
 import { registerSW } from './core/pwa';
 import { pickPhotos, viewPhoto, photoBadge, refreshAttStatus } from './ui/photos';
 import { mountSyncChip, openSyncSheet } from './ui/sync-ui';
@@ -46,6 +46,11 @@ const bridge = {
   viewPhoto: (url: string) => ctx && viewPhoto(ctx, url),
   photoBadge: (url: string) => photoBadge(url),
   ctx: () => ctx,
+  /** Manual PO entry (fallback when Base is not connected): server upsert, then pull so it shows up. */
+  savePO: async (id: string, body: unknown) => {
+    await api(`/api/v1/admin/pos/${encodeURIComponent(id)}`, { method: 'PUT', body });
+    await ctx?.sync.sync({ manual: true });
+  },
 };
 (window as unknown as { __vhg: typeof bridge }).__vhg = bridge;
 if ((window as unknown as { __vhgLegacyLoaded?: boolean }).__vhgLegacyLoaded) legacyLoaded();

@@ -135,7 +135,10 @@ function checkLoad(ctx: MutationCtx) {
   if (isOps(user)) return;
   if (op === 'delete' || !before) throw deny();
   if (user.role === 'qc' && before.assignedTo === user.id) {
-    if (!onlyFields(changed, ['checklistItems', 'status', 'completedAt', 'photos', 'containerNo'])) throw deny();
+    // QC edits only while loading / returned; submitting hands it to Lead (locked until approved or returned).
+    if (!['open', 'rejected', undefined, null].includes(before.status as string | undefined | null)) throw deny('Lệnh đóng đã nộp/duyệt — không sửa được');
+    if (!onlyFields(changed, ['checklistItems', 'status', 'completedAt', 'submittedAt', 'photos', 'containerNo', 'date'])) throw deny();
+    if (changed.includes('status') && !['open', 'submitted'].includes(ctx.after?.status as string)) throw deny('QC chỉ được nộp lệnh đóng');
     return;
   }
   throw deny();
@@ -164,7 +167,7 @@ export const NON_OPS_FIELDS: Partial<Record<Writable, ReadonlySet<string>>> = {
     'rejectReason', 'checklistItems', 'photos', 'history', 'doc', 'stages', 'note', 'codes', 'followers']),
   ncrs: new Set(['id', 'inspId', 'poId', 'checkpointLabel', 'severity', 'desc', 'photos', 'status', 'createdBy', 'createdAt', 'followers',
     'closedAt', 'disposition', 'capaId']),
-  loads: new Set(['id', 'poId', 'assignedTo', 'createdBy', 'createdAt', 'date', 'status', 'checklistItems', 'completedAt', 'containerNo', 'photos']),
+  loads: new Set(['id', 'poId', 'assignedTo', 'createdBy', 'createdAt', 'date', 'status', 'checklistItems', 'completedAt', 'submittedAt', 'containerNo', 'photos', 'note', 'rejectReason', 'approvedAt', 'approvedBy']),
   notifications: new Set(['id', 'to', 'by', 'text', 'ref', 'at', 'read']),
 };
 

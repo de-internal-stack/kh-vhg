@@ -126,6 +126,27 @@ describe('authorization on push (server is the authority)', () => {
     r = await push(mer, [{ mutationId: mid(), collection: 'inspections', id: 'INS-001', op: 'upsert', baseVersion: cur.version, fields: ['followers'], data: { ...cur.data, followers: fol } }]);
     expect(r.json().results[0].status).toBe('applied');
   });
+  it('container loading: QC fills & submits own load, cannot approve, is locked after submit; Lead approves', async () => {
+    const id = 'LOAD-T-1';
+    let r = await push(lead, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: 0,
+      data: { id, poId: 'PO-48151', assignedTo: 'qc1', createdBy: 'lead1', status: 'open', date: '2026-11-20', note: 'kiểm hút ẩm',
+        checklistItems: [{ id: 'desiccant-packs', label: 'Số gói hút ẩm', type: 'number', result: null, value: '' }] } }]);
+    expect(r.json().results[0].status).toBe('applied');
+    let cur = (await server(qc1, 'loads', id))!;
+    r = await push(qc1, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: cur.version, fields: ['checklistItems', 'containerNo', 'date'],
+      data: { ...cur.data, containerNo: 'MSUN6953843', date: '2026-11-21', checklistItems: [{ ...(cur.data!.checklistItems as object[])[0], result: 'pass', value: '10' }] } }]);
+    expect(r.json().results[0].status).toBe('applied');
+    cur = (await server(qc1, 'loads', id))!;
+    r = await push(qc1, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: cur.version, fields: ['status'], data: { ...cur.data, status: 'approved' } }]);
+    expect(r.json().results[0].status).toBe('rejected');
+    r = await push(qc1, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: cur.version, fields: ['status', 'submittedAt'], data: { ...cur.data, status: 'submitted', submittedAt: new Date().toISOString() } }]);
+    expect(r.json().results[0].status).toBe('applied');
+    cur = (await server(qc1, 'loads', id))!;
+    r = await push(qc1, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: cur.version, fields: ['containerNo'], data: { ...cur.data, containerNo: 'XXXX1234567' } }]);
+    expect(r.json().results[0].status).toBe('rejected');
+    r = await push(lead, [{ mutationId: mid(), collection: 'loads', id, op: 'upsert', baseVersion: cur.version, fields: ['status', 'approvedAt', 'approvedBy'], data: { ...cur.data, status: 'approved', approvedAt: new Date().toISOString(), approvedBy: 'lead1' } }]);
+    expect(r.json().results[0].status).toBe('applied');
+  });
   it('Lead rejecting a form needs a reason; approval time is server-stamped', async () => {
     const cur = (await server(lead, 'inspections', 'INS-002'))!;
     expect(cur.data!.status).toBe('submitted');
