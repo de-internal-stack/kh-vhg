@@ -7,7 +7,7 @@
   --red:#ad2b27;--red-fill:#dc3b35;--red-soft:#fdecea;--blue:#1d4fd8;--blue-soft:#eaf1fe;--violet:#5b3dc0;--violet-soft:#f0ecfc;
   --shadow-1:0 1px 2px rgba(16,27,25,.05);--shadow-2:0 4px 16px rgba(16,27,25,.08);--shadow-3:0 16px 40px rgba(16,27,25,.16);
   --r:8px;--r-lg:12px;--r-xl:16px;--sidebar-w:240px;--header-h:56px;
-  --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font:'Geist Variable','Geist','Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --card:var(--surface);--accent:var(--primary);--accent-dark:var(--primary-2);--pass:var(--green-fill);--fail:var(--red-fill);
   --na:var(--muted-2);--warn:var(--amber-fill);--border:var(--line);--shadow:var(--shadow-1);color-scheme:light;
 }
@@ -658,8 +658,8 @@ details[open]>.pi-sum::before{transform:rotate(45deg)}
   table.rt:not(.staff-tbl):not(.rep-type) td[data-label="Mức độ"]{order:1}
   table.rt:not(.staff-tbl):not(.rep-type) td.rt-full{order:4;flex-basis:100%;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important;max-width:100%!important}
   table.rt:not(.staff-tbl):not(.rep-type) td.rt-act{order:5;flex-basis:100%;padding-top:6px}
-  table.rt:not(.staff-tbl):not(.rep-type) tr[onclick] td.rt-act .btn-outline{display:none}
-  table.rt:not(.staff-tbl):not(.rep-type) tr[onclick] td.rt-act:not(:has(.btn-primary)){display:none}
+  table.rt:not(.staff-tbl):not(.rep-type) tr:is([onclick],[data-vhg-onclick]) td.rt-act .btn-outline{display:none}
+  table.rt:not(.staff-tbl):not(.rep-type) tr:is([onclick],[data-vhg-onclick]) td.rt-act:not(:has(.btn-primary)){display:none}
   table.rt td.m-hide{display:none!important}
   table.rt .badge,table.rt .type-chip{font-size:11px}
   table.rt:not(.staff-tbl):not(.rep-type) td[colspan]{flex-basis:100%;justify-content:center}
@@ -678,7 +678,7 @@ details[open]>.pi-sum::before{transform:rotate(45deg)}
     .insp-filter.open select:first-of-type{grid-row:2;grid-column:1/-1}
     .insp-filter.open select:last-of-type{grid-row:4;grid-column:1/-1}
   }
-  table.rt:not(.staff-tbl):not(.rep-type) tr[onclick] td.rt-act{display:none!important}
+  table.rt:not(.staff-tbl):not(.rep-type) tr:is([onclick],[data-vhg-onclick]) td.rt-act{display:none!important}
   table.rt:not(.staff-tbl):not(.rep-type) td+td:not([data-label="Trạng thái"]):not(.rt-act):not(.rt-full)::before{display:none!important}
   table.rt:not(.staff-tbl):not(.rep-type) tr{column-gap:10px}
   table.rt:not(.staff-tbl):not(.rep-type) td:first-child{flex:1 1 0}
@@ -713,8 +713,8 @@ details[open]>.pi-sum::before{transform:rotate(45deg)}
   .kpi-row .kpi-card .kpi-label{font-size:13px!important;color:var(--muted)!important;text-transform:none!important;letter-spacing:0!important}
   .kpi-row .kpi-card::before,.kpi-row .kpi-card::after{display:none!important}
   .m-av{display:grid;place-items:center;position:absolute;left:14px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:10px;background:var(--accent-soft,#e3f1ee);color:var(--accent);font-size:12px;font-weight:700}
-  table.rt:not(.staff-tbl):not(.rep-type) tr[onclick],.task-row{position:relative;padding-right:34px!important}
-  table.rt:not(.staff-tbl):not(.rep-type) tr[onclick]::after,.task-row::after{content:'\203A';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--muted);opacity:.6}
+  table.rt:not(.staff-tbl):not(.rep-type) tr:is([onclick],[data-vhg-onclick]),.task-row{position:relative;padding-right:34px!important}
+  table.rt:not(.staff-tbl):not(.rep-type) tr:is([onclick],[data-vhg-onclick])::after,.task-row::after{content:'\203A';position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--muted);opacity:.6}
   table.rt tr:has(.m-av),.task-row:has(.m-av){padding-left:62px!important}
   table.rt:not(.staff-tbl):not(.rep-type) td:first-child{flex:0 1 auto!important}
   table.rt:not(.staff-tbl):not(.rep-type) td[data-label="Trạng thái"],table.rt:not(.staff-tbl):not(.rep-type) td[data-label="Mức độ"]{margin-left:0}
@@ -745,7 +745,7 @@ details[open]>.pi-sum::before{transform:rotate(45deg)}
 .ml-card{display:none}
 @media(max-width:640px){
   :root:not([data-theme="dark"]){--bg:#f3f5f5;--surface:#fff;--card:#fff;--line:#dde3e1;--text:#0f1a18;--muted:#5c6764;--accent:#0b7a6d;--accent-soft:#e2f2ef}
-  body,button,input,select,textarea{font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
+  body,button,input,select,textarea{font-family:"Geist Variable","Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
   body{background:var(--bg)}
   .m-orig{display:none!important}
   .ml-card{display:block;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;margin-bottom:8px}
@@ -1487,3 +1487,68 @@ table.rq-tbl .ps-n{display:inline-grid;place-items:center;width:24px;height:24px
 .field-hint{font-size:12px;color:var(--muted);margin-top:4px}
 .field-hint.bad{color:var(--fail)}
 input[aria-invalid=true]{border-color:var(--fail)!important}
+
+/* Review: decision buttons stay pinned at the bottom of the panel on phones (no scrolling to the end) */
+@media(max-width:640px){
+  #side-panel .decide{position:sticky;bottom:0;z-index:6;background:var(--surface,#fff);margin:16px -16px -16px;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -8px 20px rgba(15,26,24,.10)}
+  #side-panel .decide-h,#side-panel .decide-note{display:none}
+  #side-panel .decide-b{padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-direction:row;flex-wrap:wrap;gap:8px}
+  #side-panel .decide-st{flex-basis:100%;font-size:12px;padding:6px 10px}
+  #side-panel .decide-b .btn{flex:1 1 0;width:auto;min-width:0;height:46px;padding:0 6px;font-size:14px}
+}
+
+/* Reports: types without data are muted, not a row of 0% */
+table.rep-type tr.rep-empty td{color:var(--muted);opacity:.65}
+
+/* UX-4: PO quick filters */
+.po-filter{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.po-filter .form-input{max-width:420px}
+.po-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.po-chips::-webkit-scrollbar{display:none}
+.po-chip{flex:none;border:1px solid var(--line,#dde3e1);background:var(--surface,#fff);color:var(--text);border-radius:999px;padding:0 14px;height:36px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.po-chip span{color:var(--muted);margin-left:2px}
+.po-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.po-chip.on span{color:rgba(255,255,255,.8)}
+@media(max-width:640px){.po-filter .form-input{max-width:none;height:44px}.po-chip{height:40px}}
+
+.decide-st.warn{background:var(--warn-soft,#fff4e0);color:var(--warn,#b45309)}
+
+/* UX-6: Chinese text secondary on phones (smaller, muted, airy lines) */
+@media(max-width:640px){
+  .zh{font-size:.86em;color:var(--muted);font-weight:400;letter-spacing:.01em}
+  #df-root td,#df-root .df-sec,.cat-crit,#page-content li{line-height:1.55}
+}
+
+/* ── Mẫu A (mobile): Tổng quan Lead — dải số mảnh, "Cần duyệt ngay", "PO sắp giao" ── */
+.dA{display:none}
+.c-warn{color:var(--amber,#9a4507)}
+@media(max-width:640px){
+  .dA{display:block}.dA-desk{display:none}
+  .m-hi b{font-weight:600!important;letter-spacing:-.01em}
+  .da-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border:1px solid var(--line);border-radius:16px}
+  .da-strip>div{padding:12px 4px;text-align:center;border-left:1px solid var(--line)}.da-strip>div:first-child{border-left:0}
+  .da-strip b{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+  .da-strip small{font-size:11.5px;color:var(--muted)}
+  .da-strip .hot b{color:var(--amber,#9a4507)}
+  .da-sec{margin-top:20px}
+  .da-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .da-h h3{font-size:15px;font-weight:600}
+  .da-link{border:0;background:none;color:var(--primary-text);font:inherit;font-size:13px;font-weight:500;padding:6px 0;min-height:32px}
+  .da-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .da-row{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+  .da-row:first-child{border-top:0}.da-row:active{background:var(--hover)}
+  .da-tic{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;font-weight:600;font-size:13px;background:color-mix(in srgb,var(--tc) 12%,#fff);color:var(--tc)}
+  .da-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .da-t1{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .da-t2{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .da-over{color:var(--amber,#9a4507);font-weight:500}
+  .da-pill{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:500;white-space:nowrap;flex:none;vertical-align:1px}
+  .da-pill.p-issue{background:var(--red-soft);color:var(--red)}.da-pill.p-warn{background:var(--amber-soft);color:var(--amber)}
+  .da-pill.p-none{background:var(--surface-3);color:var(--muted)}.da-pill.p-prog{background:var(--blue-soft);color:var(--blue)}.da-pill.p-done{background:var(--green-soft);color:var(--green)}
+  .da-score{font-weight:600;font-size:13px;color:var(--text-2);flex:none}
+  .da-chev{color:var(--muted-2);flex:none}
+  .da-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:28px 20px}
+  .da-empty b{font-size:14px;font-weight:600}.da-empty span{color:var(--muted);font-size:13px}
+  /* Mẫu A: PO list — ô tìm + chip dính đầu khi cuộn */
+  .po-filter{position:sticky;top:var(--header-h,56px);z-index:5;background:var(--bg);margin:-4px -16px 12px;padding:8px 16px 10px;border-bottom:1px solid var(--line)}
+}

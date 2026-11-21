@@ -43,6 +43,11 @@ describe('inline handler interpreter (CSP without unsafe-inline)', () => {
     expect(() => runHandler(parseHandler("this.insertAdjacentHTML('beforeend','<b>')"), el, ev, win)).toThrow(/not allowed/);
   });
 
+  it('renames on* attributes in markup before parsing (no CSP violation logged), values untouched', async () => {
+    const { renameInlineHandlers } = await import('../src/core/inline-handlers');
+    expect(renameInlineHandlers(`<b class="x" onclick="f('a')" onChange="g()">onclick=</b>`))
+      .toBe(`<b class="x" data-vhg-onclick="f('a')" data-vhg-onchange="g()">onclick=</b>`);
+  });
   it('every static on*="" handler in the legacy UI and index.html parses', () => {
     const files = ['../public/legacy/app.js', '../index.html'].map((f) => readFileSync(resolve(__dirname, f), 'utf8'));
     const bad: string[] = [];

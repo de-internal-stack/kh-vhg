@@ -2,6 +2,7 @@
  * Bootstrap. Runs before the legacy UI script (module + defer scripts keep document order),
  * defines window.__vhg (the bridge used by public/legacy/app.js), then restores the session.
  */
+import '@fontsource-variable/geist'; // self-hosted (CSP font-src 'self'); was declared but never loaded
 import './styles/legacy.css';
 import './styles/app.css';
 import { UserDB } from './core/localdb';
@@ -110,7 +111,7 @@ async function startSession(session: { user: auth.User }, opts: { offline?: bool
   // First login on this device: pull data before showing an empty app.
   const first = (await local.getMeta('cursor', '0')) === '0';
   if (first && !opts.offline) {
-    toast('Đang tải dữ liệu…');
+    // progress shows in the sync chip (a toast here covered the first screen)
     await sync.sync();
   }
   sync.start();
