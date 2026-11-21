@@ -12,9 +12,9 @@
  *    eval, open, setTimeout), plus a small allowlist of DOM/event methods;
  *  - no property writes, no operators, no access to __proto__/constructor/prototype.
  *
- * It only activates when the browser actually blocks inline handlers, so pages served without
- * the CSP (Vite dev server) keep native behaviour and never run a handler twice.
- * The on* attributes stay in the DOM (legacy CSS/JS select on [onclick]).
+ * Plain on* attributes are only interpreted when the browser blocks inline handlers, so pages served
+ * without the CSP (Vite dev server) keep native behaviour and never run a handler twice.
+ * Under the CSP the on* attributes are renamed to data-vhg-on* (legacy CSS/JS selectors match both).
  */
 
 type Lit = { k: 'lit'; v: unknown };
@@ -28,6 +28,8 @@ const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor', '__defineGet
 const DOM_METHODS = new Set(['stopPropagation', 'preventDefault', 'stopImmediatePropagation', 'focus', 'blur', 'select', 'toggle', 'add', 'remove']);
 
 export class HandlerSyntaxError extends Error {}
+/** Under the CSP, on<event> attributes are moved here (see installInlineHandlers). */
+export const MOVED_PREFIX = 'data-vhg-';
 
 /** Tokenize + parse. Returns null for an empty handler. */
 export function parseHandler(src: string): Call[] {
@@ -123,7 +125,7 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
   'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'openCreatePO', 'addPOLine', 'submitCreatePO', 'setLoadVal', 'setLoadNote', 'setLoadHeader', 'submitLoad', 'approveLoad', 'rejectLoad', 'printLoad', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
   'setStaffF', 'setStage', 'showCAPADetail', 'showInspDetail', 'showLoadDetail', 'showNCRDetail', 'showPODetail', 'showRejectModal',
-  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
+  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'setPOFilter', 'searchPOs', 'setListFilter', 'searchList', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
   'submitShipException', 'switchInspTab', 'toggleClosest', 'toggleNotif', 'toggleRowOpen', 'toggleSbMini', 'toggleSidePanelFull', 'toggleSidebar',
   'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
 ]);
@@ -177,8 +179,15 @@ export function inlineHandlersBlocked(doc: Document = document): boolean {
  * on<type> attribute (mirrors inline-handler semantics closely enough for the prototype UI:
  * every element with a handler gets it, innermost first, unless stopPropagation is called).
  */
+/** `<b onclick="f()">` → `<b data-vhg-onclick="f()">` (attribute names only; values untouched). */
+export function renameInlineHandlers(html: string): string {
+  return html.replace(/(\s)on(click|mousedown|change|input|toggle|focus|blur|submit|keydown)\s*=/gi, (_m, sp: string, ev: string) => `${sp}${MOVED_PREFIX}on${ev.toLowerCase()}=`);
+}
+
 export function installInlineHandlers(doc: Document = document) {
-  if (!inlineHandlersBlocked(doc)) return false;
+  // data-vhg-on* attributes (index.html, rewritten markup) are always ours to run; plain on* only when the
+  // browser blocks inline handlers (production CSP) — the Vite dev server runs those natively.
+  const blocked = inlineHandlersBlocked(doc);
   const cache = new Map<string, Call[]>();
   const compile = (src: string) => {
     let c = cache.get(src);
@@ -189,30 +198,47 @@ export function installInlineHandlers(doc: Document = document) {
     }
     return c;
   };
+  if (blocked) {
+    // Chrome logs a CSP violation the moment a blocked on* attribute is PARSED (~230 red lines per session),
+    // so rename them in the markup string before the browser sees it.
+    const EP = (doc.defaultView as unknown as { Element: typeof Element }).Element.prototype;
+    for (const prop of ['innerHTML', 'outerHTML'] as const) {
+      const d = Object.getOwnPropertyDescriptor(EP, prop);
+      if (d?.set && d.get) {
+        const set = d.set;
+        Object.defineProperty(EP, prop, { ...d, set(this: Element, v: unknown) { set.call(this, typeof v === 'string' ? renameInlineHandlers(v) : v); } });
+      }
+    }
+    const ins = EP.insertAdjacentHTML;
+    EP.insertAdjacentHTML = function (this: Element, pos: InsertPosition, html: string) { return ins.call(this, pos, renameInlineHandlers(String(html))); };
+    // Anything set via setAttribute('onclick', …) still works through the delegated listener below.
+  }
   for (const type of EVENTS) {
     // focus/blur/toggle do not bubble: capture phase reaches the target first.
     const capture = type === 'focus' || type === 'blur' || type === 'toggle';
     doc.addEventListener(type, (ev) => {
       const attr = 'on' + type;
+      const moved = MOVED_PREFIX + attr;
+      const has = (el: Element) => el.hasAttribute(moved) || (blocked && el.hasAttribute(attr));
       let node = ev.target as Element | null;
       if (capture) {
-        if (node && node.nodeType === 1 && node.hasAttribute(attr)) exec(node, ev);
+        if (node && node.nodeType === 1 && has(node)) exec(node, ev);
         return;
       }
       for (; node && node.nodeType === 1; node = node.parentElement) {
-        if (node.hasAttribute(attr)) {
+        if (has(node)) {
           exec(node, ev);
           if (ev.cancelBubble) return;
         }
       }
       function exec(el: Element, e: Event) {
         try {
-          runHandler(compile(el.getAttribute(attr) ?? ''), el, e);
+          runHandler(compile(el.getAttribute(moved) ?? (blocked ? el.getAttribute(attr) : null) ?? ''), el, e);
         } catch (err) {
           console.error('[inline-handlers]', err);
         }
       }
     }, { capture });
   }
-  return true;
+  return blocked;
 }

@@ -303,6 +303,7 @@ function setPage(title, html, actions=''){
 function getUser(id){ return USERS.find(u=>u.id===id)||{name:id,initials:'?',color:'#999'}; }
 function getPO(id){ return POS.find(p=>p.id===id)||{id,product:'?',factory:'?',buyer:'?',etd:'',qty:0,lines:[]}; }
 function typeInfo(key){ return TYPES[key]||{code:'??',name:key}; }
+function typeName(key){ return typeInfo(key).name||key; }
 /* Each inspection type has its own colour; chips, pickers and list avatars use it. */
 const TYPE_COLORS={WW:'#b45309',PLY:'#0f766e',DIR:'#1d4ed8',PIG:'#7c3aed',FIN:'#be123c',LCR:'#0369a1',UVC:'#a21caf',PHL:'#4d7c0f'};
 function typeVar(key){ return `--tc:${TYPE_COLORS[key]||'#475569'}`; }
@@ -539,7 +540,7 @@ function renderDashboardLead(){
     </div>`;
   }).join('') || '<div style="color:var(--muted);font-size:13px;padding:12px 0">Không có vấn đề mở</div>';
 
-  setPage('Tổng quan', `
+  setPage('Tổng quan', dashLeadMobileA(submitted,ncrOpen,thisWeek,all,passRate)+`<div class="dA-desk">
     <div class="kpi-row">
       <div class="kpi-card orange"><div class="kpi-label">Chờ duyệt</div><div class="kpi-value">${esc(submitted.length)}</div></div>
       <div class="kpi-card red"><div class="kpi-label">Vấn đề mở</div><div class="kpi-value">${esc(ncrOpen.length)}</div></div>
@@ -552,7 +553,32 @@ function renderDashboardLead(){
     ${poTrackTable(visPOs(),5)}
     <div class="section-title" style="margin-top:20px">Vấn đề chưa đóng</div>
     ${ncrCards}
-  `);
+  </div>`);
+}
+// Mẫu A (mobile): dải 4 số mảnh → "Cần duyệt ngay" → "PO sắp giao". Chỉ số cần chú ý mới tô cam.
+function dashLeadMobileA(submitted,ncrOpen,thisWeek,all,passRate){
+  const chev='<svg class="da-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const tic=t=>`<span class="da-tic" style="${typeVar(t)}">${esc((typeName(t)||t).charAt(0))}</span>`;
+  const rev=submitted.slice().sort((a,b)=>String(a.submittedAt).localeCompare(String(b.submittedAt))).slice(0,5).map(i=>{
+    const pc=passCount(i.checklistItems), miss=(i.checklistItems||[]).filter(c=>!c.result).length;
+    const ncr=DB.ncrs.some(n=>n.inspId===i.id&&n.status!=='closed'), over=i.dueDate&&daysLeft(i.dueDate)<0;
+    return `<button type="button" class="da-row" onclick="showInspDetail('${esc(i.id)}')">${tic(i.type)}<span class="da-tx"><span class="da-t1">${esc(typeName(i.type))} · ${esc(i.poId)}</span><span class="da-t2">${esc(getUser(i.assignedTo).name)} · nộp ${timeAgo(i.submittedAt)}${over?' · <b class="da-over">quá hạn</b>':''}</span></span>${ncr?'<span class="da-pill p-issue">NCR</span>':miss?`<span class="da-pill p-warn">thiếu ${miss}</span>`:''}${pc.total?`<span class="da-score">${esc(pc.pass)}/${esc(pc.total)}</span>`:''}${chev}</button>`;
+  }).join('');
+  const soon=visPOs().filter(po=>po.etd&&daysLeft(po.etd)<=7&&poState(po)!=='done').sort((a,b)=>daysLeft(a.etd)-daysLeft(b.etd)).slice(0,5).map(daPORow).join('');
+  const empty=(h,p,btn)=>`<div class="da-empty"><b>${h}</b><span>${p}</span>${btn||''}</div>`;
+  const hot=n=>n>0?' class="hot"':'';
+  return `<div class="dA">
+    <div class="da-strip"><div${hot(submitted.length)}><b>${esc(submitted.length)}</b><small>Chờ duyệt</small></div><div${hot(ncrOpen.length)}><b>${esc(ncrOpen.length)}</b><small>Vấn đề mở</small></div><div><b>${esc(thisWeek.length)}</b><small>Phiếu tuần</small></div><div><b>${all.length?passRate+'%':'—'}</b><small>Tỷ lệ đạt</small></div></div>
+    <div class="da-sec"><div class="da-h"><h3>Cần duyệt ngay</h3>${submitted.length>5?`<button type="button" class="da-link" onclick="navigate('review')">Xem tất cả ${esc(submitted.length)}</button>`:''}</div>
+      <div class="da-card">${rev||empty('Không có phiếu chờ duyệt','Phiếu QC nộp sẽ hiện ở đây để bạn duyệt.')}</div></div>
+    <div class="da-sec"><div class="da-h"><h3>PO sắp giao</h3><button type="button" class="da-link" onclick="navigate('pos')">Tất cả PO</button></div>
+      <div class="da-card">${soon||empty('Không có PO giao trong 7 ngày tới','PO trễ hoặc sắp tới hạn sẽ hiện ở đây.')}</div></div>
+  </div>`;
+}
+function daPORow(po){
+  const ST={issue:['p-issue','Có vấn đề'],none:['p-none','Chưa có phiếu'],progress:['p-prog','Đang kiểm'],done:['p-done','Hoàn tất']};
+  const st=ST[poState(po)], dl=daysLeft(po.etd), ins=DB.inspections.filter(i=>insPOIds(i).includes(po.id)), ap=ins.filter(i=>i.status==='approved').length;
+  return `<button type="button" class="da-row" onclick="showPODetail('${esc(po.id)}')"><span class="da-tx"><span class="da-t1">${esc(po.id)} <span class="da-pill ${st[0]}">${st[1]}</span></span><span class="da-t2">${esc(po.product)}</span><span class="da-t2">${esc(po.factory)} · ETD ${fmtDate(po.etd)}${dl==null?'':dl<0?` · <b class="da-over">trễ ${-dl} ngày</b>`:dl<=7?` · còn ${dl} ngày`:''} · ${esc(ap)}/${esc(ins.length)} phiếu</span></span><svg class="da-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
 }
 
 // ── PO LIST (LEAD) ──
@@ -708,17 +734,33 @@ function submitCreateInsp(fixedPoId){
 }
 
 // ── REVIEW QUEUE (LEAD) ──
+// UX-4: thanh lọc dùng chung (ô tìm + chip) cho PO / NCR / Duyệt — vẽ lại cả trang để thẻ mobile khớp bộ lọc.
+const LIST_F={ncr:{st:'all',q:''},review:{st:'all',q:''}};
+function listFilterBar(key,chips,total,cntFn,ph){
+  const F=LIST_F[key];
+  return `<div class="po-filter"><input class="form-input" id="lf-q-${key}" type="search" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(F.q)}" data-k="${key}" oninput="searchList(this.dataset.k,this.value)">
+    <div class="po-chips" role="tablist">${chips.map(([k,l])=>`<button type="button" role="tab" aria-selected="${F.st===k}" class="po-chip ${F.st===k?'on':''}" data-k="${key}" data-v="${k}" onclick="setListFilter(this.dataset.k,this.dataset.v)">${l} <span>${k==='all'?total:cntFn(k)}</span></button>`).join('')}</div></div>`;
+}
+function rerenderList(key){ (key==='ncr'?renderNCR:renderReview)(); }
+function setListFilter(key,v){ if(!LIST_F[key])return; LIST_F[key].st=v; rerenderList(key); }
+function searchList(key,q){ if(!LIST_F[key])return; LIST_F[key].q=q; rerenderList(key); const el=document.getElementById('lf-q-'+key); if(el){el.focus();el.setSelectionRange(q.length,q.length);} }
+const lfHit=(q,parts)=>!q||parts.join(' ').toLowerCase().includes(q);
+
 function renderReview(){
-  const submitted = DB.inspections.filter(i=>i.status==='submitted');
-  if(!submitted.length){
-    setPage('Phiếu chờ duyệt','<div class="empty-state"><div class="es-icon">✅</div><p>Không có phiếu nào chờ duyệt</p></div>');
+  const all = DB.inspections.filter(i=>i.status==='submitted');
+  if(!all.length){
+    setPage('Phiếu chờ duyệt','<div class="empty-state"><div class="es-icon">✅</div><p><b>Không có phiếu nào chờ duyệt</b></p><p style="color:var(--muted);font-size:13px">Phiếu QC nộp sẽ hiện ở đây.</p></div>');
     return;
   }
+  const F=LIST_F.review, q=F.q.trim().toLowerCase();
+  const info=ins=>{const pc=passCount(ins.checklistItems);return {pct:pc.total?Math.round(pc.pass/pc.total*100):0,ncr:DB.ncrs.some(n=>n.inspId===ins.id&&n.status!=='closed'),fail:(ins.checklistItems||[]).some(c=>c.result==='fail'),over:ins.dueDate&&daysLeft(ins.dueDate)<0};};
+  const cat={ncr:i=>info(i).ncr,fail:i=>info(i).fail,ok:i=>!info(i).fail&&!info(i).ncr,over:i=>info(i).over};
+  const types=[...new Set(all.map(i=>i.type))];
+  const chips=[['all','Tất cả'],['fail','Có lỗi'],['ncr','Có NCR'],['ok','Đạt hết'],['over','Quá hạn'],...types.map(t=>['t:'+t,typeName(t)])];
+  const cnt=k=>k.startsWith('t:')?all.filter(i=>i.type===k.slice(2)).length:all.filter(cat[k]).length;
+  const submitted=all.filter(i=>(F.st==='all'||(F.st.startsWith('t:')?i.type===F.st.slice(2):cat[F.st]&&cat[F.st](i)))&&lfHit(q,[i.id,i.poId,getPO(i.poId).product,getUser(i.assignedTo).name,typeName(i.type)]));
   const rows = submitted.map(ins=>{
-    const po=getPO(ins.poId), u=getUser(ins.assignedTo);
-    const pc=passCount(ins.checklistItems);
-    const pct = pc.total?Math.round(pc.pass/pc.total*100):0;
-    const hasNCR = DB.ncrs.some(n=>n.inspId===ins.id&&n.status!=='closed');
+    const u=getUser(ins.assignedTo), {pct,ncr:hasNCR}=info(ins);
     return `<tr onclick="showInspDetail('${esc(ins.id)}')">
       <td><strong>${esc(ins.id)}</strong></td>
       <td data-label="Loại">${typeChip(ins.type)}</td>
@@ -732,9 +774,10 @@ function renderReview(){
         <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();showRejectModal('${esc(ins.id)}')">✗ Trả lại</button>
       </td>
     </tr>`;
-  }).join('');
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Không có phiếu khớp bộ lọc</td></tr>`;
 
   setPage('Phiếu chờ duyệt',`
+    ${all.length>2?listFilterBar('review',chips,all.length,cnt,'Tìm mã phiếu, PO, QC, sản phẩm…'):''}
     <div class="tbl-wrap">
       <table class="rt">
         <thead><tr><th>Mã phiếu</th><th>Loại</th><th>PO</th><th>QC</th><th>Nộp lúc</th><th>Điểm</th><th>Hành động</th></tr></thead>
@@ -743,7 +786,6 @@ function renderReview(){
     </div>
   `);
 }
-
 function showInspDetail(id){
   const ins = DB.inspections.find(i=>i.id===id);
   if(!ins) return;
@@ -768,13 +810,14 @@ function showInspDetail(id){
     </div></div>` : '';
 
   const pcFail = (ins.checklistItems||[]).filter(c=>c.result==='fail').length;
+  const pcMiss = (ins.checklistItems||[]).filter(c=>!c.result).length;
   const decisionBtns = (ins.status==='submitted' && can('approve')) ? `
     <div class="decide"><div class="decide-h"><b>Quyết định</b><small>Phiếu nộp ${fmtDate(ins.submittedAt)}</small></div>
     <div class="decide-b">
-      <div class="decide-st ${pcFail||hasNCR.length?'bad':'good'}"><strong>Hệ thống: ${pcFail?'Không đạt':'Đạt'}</strong><br>${pcFail} tiêu chí không đạt · ${esc(hasNCR.length)} NCR mở</div>
+      <div class="decide-st ${pcFail||hasNCR.length?'bad':pcMiss?'warn':'good'}"><strong>Hệ thống: ${pcFail?'Không đạt':pcMiss?'Chưa đủ tiêu chí':'Đạt'}</strong><br>${pcFail} tiêu chí không đạt${pcMiss?` · ${pcMiss} chưa đánh giá`:''} · ${esc(hasNCR.length)} NCR mở</div>
       <button class="btn btn-success" onclick="quickApprove('${id}')">✓ Duyệt kết quả</button>
       ${hasNCR.length?`<button class="btn btn-warn" onclick="approveException('${id}')">⚡ Duyệt ngoại lệ</button>`:''}
-      <button class="btn btn-outline" style="color:var(--red)" onclick="showRejectModal('${id}')">↶ Trả bổ sung</button>
+      <button class="btn btn-outline" style="color:var(--red)" onclick="showRejectModal('${id}')">↶ Trả lại</button>
       <div class="decide-note">Duyệt sẽ lưu lịch sử phiên kiểm, liên kết kết quả với PO và cho phép xuất báo cáo theo mẫu.</div>
     </div></div>` : ins.status==='approved'?'<div class="badge approved" style="margin-top:12px">Đã duyệt '+fmtDate(ins.approvedAt)+'</div>':
     ins.status==='rejected'?`<div style="margin-top:12px"><span class="badge rejected">Đã trả lại</span><div style="font-size:12px;color:var(--muted);margin-top:4px">Lý do: ${esc(ins.rejectReason||'—')}</div></div>`:
@@ -847,13 +890,12 @@ function submitReject(id){
 
 // ── NCR LIST ──
 function renderNCR(){
-  let filter = 'all';
-  function draw(){
-    const base = visNCRs();
-    const ncrs = filter==='all' ? base : base.filter(n=>n.status===filter);
-    const rows = ncrs.map(n=>{
-      const po=getPO(n.poId);
-      return `<tr onclick="showNCRDetail('${esc(n.id)}')">
+  const all = visNCRs(), F=LIST_F.ncr, q=F.q.trim().toLowerCase();
+  const chips=[['all','Tất cả'],['open','Đang mở'],['in-progress','Đang xử lý'],['closed','Đã đóng'],['sev:critical','Nghiêm trọng'],['sev:major','Lớn'],['sev:minor','Nhỏ']];
+  const m=(n,k)=>k.startsWith('sev:')?n.severity===k.slice(4):n.status===k;
+  const cnt=k=>all.filter(n=>m(n,k)).length;
+  const ncrs=all.filter(n=>(F.st==='all'||m(n,F.st))&&lfHit(q,[n.id,n.poId,n.checkpointLabel,n.desc]));
+  const rows = ncrs.map(n=>`<tr onclick="showNCRDetail('${esc(n.id)}')">
         <td><strong>${esc(n.id)}</strong></td>
         <td data-label="PO">${esc(n.poId)}</td>
         <td data-label="Tiêu chí">${esc(n.checkpointLabel)}</td>
@@ -862,49 +904,19 @@ function renderNCR(){
         <td data-label="Trạng thái">${ncrBadge(n.status)}</td>
         <td data-label="Ngày tạo">${timeAgo(n.createdAt)}</td>
         <td class="rt-act"><button class="btn btn-outline btn-sm">Xem chi tiết</button></td>
-      </tr>`;
-    }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Không có vấn đề</td></tr>`;
-
-    document.querySelector('#ncr-table tbody').innerHTML = rows;
-  }
-
+      </tr>`).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">${all.length?'Không có NCR khớp bộ lọc':'Chưa có vấn đề nào — NCR tạo từ dòng lỗi trong phiếu kiểm sẽ hiện ở đây'}</td></tr>`;
   setPage('Vấn đề / NCR', `
-    <div class="filter-bar">
-      <span class="chip active" onclick="setNCRFilter(this,'all')">Tất cả</span>
-      <span class="chip" onclick="setNCRFilter(this,'open')">Đang mở</span>
-      <span class="chip" onclick="setNCRFilter(this,'in-progress')">Đang xử lý</span>
-      <span class="chip" onclick="setNCRFilter(this,'closed')">Đã đóng</span>
-    </div>
+    ${all.length?listFilterBar('ncr',chips,all.length,cnt,'Tìm mã NCR, PO, mô tả…'):''}
     <div class="tbl-wrap">
       <table id="ncr-table" class="rt">
         <thead><tr><th>Mã NCR</th><th>PO</th><th>Tiêu chí</th><th>Mức độ</th><th>Mô tả</th><th>Trạng thái</th><th>Ngày tạo</th><th></th></tr></thead>
-        <tbody></tbody>
+        <tbody>${rows}</tbody>
       </table>
     </div>
   `);
-  window._ncrFilter = 'all';
-  draw();
-  window._drawNCR = draw;
-  window._ncrFilter = filter;
 }
+window.setNCRFilter = function(el, f){ setListFilter('ncr', f); }; // tên cũ
 
-window.setNCRFilter = function(el, f){
-  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
-  el.classList.add('active');
-  window._ncrFilter = f;
-  const base = visNCRs();
-  const ncrs = f==='all' ? base : base.filter(n=>n.status===f);
-  const rows = ncrs.map(n=>{
-    return `<tr onclick="showNCRDetail('${esc(n.id)}')">
-      <td><strong>${esc(n.id)}</strong></td><td data-label="PO">${esc(n.poId)}</td><td data-label="Tiêu chí">${esc(n.checkpointLabel)}</td>
-      <td data-label="Mức độ">${sevBadge(n.severity)}</td>
-      <td data-label="Mô tả" class="rt-full" style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(n.desc)}</td>
-      <td data-label="Trạng thái">${ncrBadge(n.status)}</td><td data-label="Ngày tạo">${timeAgo(n.createdAt)}</td>
-      <td class="rt-act"><button class="btn btn-outline btn-sm">Xem chi tiết</button></td>
-    </tr>`;
-  }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Không có vấn đề</td></tr>`;
-  document.querySelector('#ncr-table tbody').innerHTML = rows;
-};
 
 function showNCRDetail(id){
   const n = DB.ncrs.find(x=>x.id===id);
@@ -970,7 +982,8 @@ function renderStaff(){
     const submitted=mine.filter(i=>i.status==='submitted').length;
     const doneL=mine.filter(i=>i.status==='approved');
     const rejected=mine.filter(i=>i.status==='rejected').length;
-    const onTime=doneL.length?Math.round(doneL.filter(i=>i.approvedAt&&i.dueDate&&String(i.approvedAt).slice(0,10)<=String(i.dueDate).slice(0,10)).length/doneL.length*100):-1;
+    const dated=doneL.filter(i=>i.approvedAt&&i.dueDate); // chưa đủ dữ liệu → '—' (xám), không bôi đỏ 0%
+    const onTime=dated.length?Math.round(dated.filter(i=>String(i.approvedAt).slice(0,10)<=String(i.dueDate).slice(0,10)).length/dated.length*100):-1;
     return {u,name:u.name,active:active.length,overdue,submitted,done:doneL.length,rejected,onTime,load:overdue*100+active.length*10+submitted,total:mine.length};
   });
   const idle=rows.filter(r=>r.u.role==='lead'&&!r.total);
@@ -1026,8 +1039,10 @@ function renderReports(){
       </div>
     </div>`).join('');
 
-  const byType = Object.keys(TYPES).map(k=>{
+  // Loại có dữ liệu lên trước; loại chưa có phiếu hiện mờ với "—" thay vì dãy 0%.
+  const byType = Object.keys(TYPES).sort((a,b)=>DB.inspections.filter(i=>i.type===b).length-DB.inspections.filter(i=>i.type===a).length).map(k=>{
     const insps = DB.inspections.filter(i=>i.type===k);
+    if(!insps.length) return `<tr class="rep-empty"><td>${typeChip(k)}</td><td data-label="Tổng phiếu" class="num">—</td><td data-label="Đã duyệt" class="num">—</td><td data-label="Tỷ lệ" class="num">Chưa có phiếu</td></tr>`;
     const approved = insps.filter(i=>i.status==='approved').length;
     return `<tr>
       <td>${typeChip(k)}</td>
@@ -1527,7 +1542,7 @@ function renderLoading(){
         </div>
         ${loadBadge(l)}
       </div>
-    </div>`).join('') || '<div class="empty-state"><div class="es-icon">🚢</div><p>Chưa có lệnh đóng container</p></div>';
+    </div>`).join('') || `<div class="empty-state"><div class="es-icon">🚢</div><p><b>Chưa có lệnh đóng container</b></p><p style="color:var(--muted);font-size:13px;max-width:340px;margin:6px auto 0">${can('assign')?'Bấm “+ Tạo lệnh đóng” để giao QC kiểm container: số container, hút ẩm, ảnh seal — QC nộp, bạn duyệt rồi xuất báo cáo.':'Khi Lead giao lệnh đóng container cho bạn, lệnh sẽ hiện ở đây.'}</p>${can('assign')?'<button class="btn btn-primary" style="margin-top:12px" onclick="openCreateLoadModal()">+ Tạo lệnh đóng</button>':''}</div>`;
 
   setPage('Đóng container', cards,
     can('assign')?`<button class="btn btn-primary" onclick="openCreateLoadModal()">+ Tạo lệnh đóng</button>`:'');
@@ -2218,9 +2233,25 @@ function shipBadge(poId){
   if(st==='exception') return '<span class="badge pending">⚡ Xuất ngoại lệ</span>';
   return DB.inspections.some(i=>i.poId===poId&&i.status==='approved')?'<span class="badge pass">Được xuất</span>':'<span style="color:var(--muted)">—</span>';
 }
+// UX-4: lọc nhanh theo trạng thái + tìm PO
+const PO_F={st:'all',q:''};
+function poState(po){
+  const insps=DB.inspections.filter(i=>insPOIds(i).includes(po.id));
+  if(DB.ncrs.some(n=>n.poId===po.id&&n.status!=='closed')||insps.some(i=>i.status==='rejected')) return 'issue';
+  if(!insps.length) return 'none';
+  return insps.every(i=>i.status==='approved')?'done':'progress';
+}
+function setPOFilter(st){ PO_F.st=st; renderPOs(); }
+function searchPOs(q){ PO_F.q=q; renderPOs(); const el=document.getElementById('po-q'); if(el){ el.focus(); el.setSelectionRange(q.length,q.length); } }
 window.renderPOs=function(){
   const assign=can('assign');
-  const list=visPOs();
+  const all=visPOs(), st=Object.fromEntries(all.map(p=>[p.id,poState(p)]));
+  const q=PO_F.q.trim().toLowerCase();
+  const list=all.filter(po=>(PO_F.st==='all'||st[po.id]===PO_F.st)&&(!q||[po.id,po.product,po.factory,po.buyer].join(' ').toLowerCase().includes(q)));
+  const CH=[['all','Tất cả'],['issue','Có vấn đề'],['none','Chưa có phiếu'],['progress','Đang kiểm'],['done','Hoàn tất']];
+  const cnt=k=>k==='all'?all.length:all.filter(p=>st[p.id]===k).length;
+  const bar=all.length>3?`<div class="po-filter"><input class="form-input" id="po-q" type="search" placeholder="Tìm PO, sản phẩm, nhà máy, người mua…" aria-label="Tìm PO" value="${esc(PO_F.q)}" oninput="searchPOs(this.value)">
+    <div class="po-chips" role="tablist">${CH.map(([k,l])=>`<button type="button" role="tab" aria-selected="${PO_F.st===k}" class="po-chip ${PO_F.st===k?'on':''}" onclick="setPOFilter('${k}')">${l} <span>${cnt(k)}</span></button>`).join('')}</div></div>`:'';
   const rows=list.map(po=>{
     const insps=DB.inspections.filter(i=>insPOIds(i).includes(po.id)), dl=daysLeft(po.etd);
     const etdColor=dl<7?'var(--fail)':dl<14?'var(--warn)':'var(--pass)';
@@ -2230,8 +2261,8 @@ window.renderPOs=function(){
       <td data-label="Phiếu KT">${esc(insps.length)} phiếu</td><td data-label="Xuất hàng">${shipBadge(po.id)}</td>
       ${assign?`<td class="rt-act"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openCreateInsp('${esc(po.id)}')">+ Tạo kiểm tra</button></td>`:'<td data-label="Hành động" style="color:var(--muted)">—</td>'}
     </tr>`;
-  }).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">${ME.role==='mer'?'Chưa có PO nào bạn theo dõi':ME.role==='qc'?'Chưa có PO nào được giao cho bạn':'Chưa có PO'}</td></tr>`;
-  setPage('Purchase Orders',`<div class="tbl-wrap"><table class="rt">
+  }).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">${all.length?'Không có PO khớp bộ lọc':ME.role==='mer'?'Chưa có PO nào bạn theo dõi':ME.role==='qc'?'Chưa có PO nào được giao cho bạn':'Chưa có PO — PO sẽ tự về từ Base, hoặc bấm “+ Tạo PO” để nhập tay'}</td></tr>`;
+  setPage('Purchase Orders',`${bar}<div class="tbl-wrap"><table class="rt">
     <thead><tr><th>PO#</th><th>Sản phẩm</th><th>Nhà máy</th><th>Người mua</th><th>ETD</th><th>Phiếu KT</th><th>Xuất hàng</th><th>Hành động</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`,`${scopeTag()} ${assign?`<button class="btn btn-outline" onclick="openCreatePO()">+ Tạo PO</button> <button class="btn btn-primary" onclick="openCreateInsp(null)">+ Tạo phiếu kiểm tra</button>`:''}`);
 };
@@ -2696,7 +2727,7 @@ window.showInspDetail=function(id){
   const title=[...body.querySelectorAll('.section-title')].find(e=>e.textContent.trim()==='Checklist');
   if(title){let n=title.nextElementSibling;while(n&&n.classList.contains('review-item')){const x=n.nextElementSibling;n.remove();n=x;}
     title.textContent=`Phiếu theo mẫu ${TYPES[ins.type].doc}`;title.insertAdjacentHTML('afterend',`<div class="df-root df-ro">${docHtml(ins,true)}</div>`);}
-  const b=body.querySelector('button[onclick^="printReport"]');if(b)b.textContent=`📄 Xuất PDF (${TYPES[ins.type].doc})`;
+  const b=body.querySelector('button:is([onclick^="printReport"],[data-vhg-onclick^="printReport"])');if(b)b.textContent=`📄 Xuất PDF (${TYPES[ins.type].doc})`;
 };
 const _printReport1=printReport;
 window.printReport=function(insId){
@@ -3076,9 +3107,9 @@ window.mSearchOpen=function(){document.querySelector('.topbar').classList.add('s
         meta:home?(i.status==='submitted'?`${e(getUser(i.assignedTo).name)} · ${timeAgo(i.submittedAt)}`:`${e(po.factory)} · Hạn ${fmtDate(i.dueDate)}${od?` · <b class="c-danger">quá hạn ${-dl} ngày</b>`:''}`)
           :`${e(i.poId)} · Hạn ${fmtDate(i.dueDate)}${od?' · <b class="c-danger">quá hạn</b>':''}${pc.total?` · ${esc(pc.pass)}/${esc(pc.total)}`:''}`,
         trail:home&&['pending','draft','rejected'].includes(i.status)?pill(i.status==='draft'?'Tiếp':i.status==='rejected'?'Sửa':'Làm','brand'):''});}
-    if(fn==='showPODetail'){const po=getPO(id);const t=poTrack(po);const tn=t.pr===0?'danger':t.label==='Chờ duyệt'?'warn':t.label==='Hoàn tất'?'ok':t.label==='Đang kiểm'?'brand':'neutral';
-      return row({on,title:e(po.id),badge:pill(t.label,tn)+(t.openNCR.length?pill(t.openNCR.length+' NCR','danger'):''),sub:e(po.product),
-        meta:`${e(po.factory)} · ETD ${fmtDate(po.etd)}${t.dl<0?' · <b class="c-danger">quá hạn</b>':t.dl<7?` · <b class="c-danger">còn ${esc(t.dl)} ngày</b>`:''} · ${esc(t.appr.length)}/${esc(t.ins.length)} phiếu`});}
+    if(fn==='showPODetail'){const po=getPO(id);const t=poTrack(po);const S={issue:['Có vấn đề','danger'],none:['Chưa có phiếu','neutral'],progress:['Đang kiểm','info'],done:['Hoàn tất','ok']}[poState(po)];
+      return row({on,title:e(po.id),badge:pill(S[0],S[1]),sub:e(po.product),
+        meta:`${e(po.factory)} · ETD ${fmtDate(po.etd)}${t.dl==null?'':t.dl<0?` · <b class="c-warn">trễ ${esc(-t.dl)} ngày</b>`:t.dl<=7?` · còn ${esc(t.dl)} ngày`:''} · ${esc(t.appr.length)}/${esc(t.ins.length)} phiếu`});}
     if(fn==='showNCRDetail'){const n=DB.ncrs.find(x=>x.id===id);if(!n)return null;
       return row({on,title:e(n.id),badge:pill(VL[n.severity]||n.severity,TONE[n.severity])+(CURRENT_PAGE==='dashboard'?'':pill(NL[n.status]||n.status,TONE[n.status])),sub:e(n.poId)+(n.checkpointLabel?` · ${e(n.checkpointLabel)}`:''),meta:e(n.desc)});}
     if(fn==='showCAPADetail'){const c=(DB.capas||[]).find(x=>x.id===id);if(!c)return null;const cl=c.status==='closed';
@@ -3095,15 +3126,15 @@ window.mSearchOpen=function(){document.querySelector('.topbar').classList.add('s
     pc.querySelectorAll('.m-orig').forEach(x=>x.classList.remove('m-orig'));
     // bảng
     pc.querySelectorAll('table.rt:not(.staff-tbl):not(.rep-type)').forEach(tb=>{
-      const trs=[...tb.querySelectorAll('tbody tr[onclick]:not(.m-more)')];if(!trs.length)return;
-      const rows=trs.map(tr=>build(tr.getAttribute('onclick')));if(rows.some(r=>!r))return;
+      const trs=[...tb.querySelectorAll('tbody tr:is([onclick],[data-vhg-onclick]):not(.m-more)')];if(!trs.length)return;
+      const rows=trs.map(tr=>build(tr.getAttribute('onclick')||tr.getAttribute('data-vhg-onclick')));if(rows.some(r=>!r))return;
       const wrap=tb.closest('.tbl-wrap')||tb;wrap.classList.add('m-orig');
       wrap.insertAdjacentHTML('beforebegin',`<div class="ml-card">${rows.join('')}</div>`);
     });
     // nhóm .task-row / .card[onclick] liên tiếp
-    const cards=[...pc.querySelectorAll('.task-row[onclick], .card[onclick*="showLoadDetail"]')];
+    const cards=[...pc.querySelectorAll('.task-row:is([onclick],[data-vhg-onclick]), .card:is([onclick*="showLoadDetail"],[data-vhg-onclick*="showLoadDetail"])')];
     const groups=[];cards.forEach(c=>{const g=groups[groups.length-1];if(g&&g[g.length-1].nextElementSibling===c)g.push(c);else groups.push([c]);});
-    groups.forEach(g=>{const rows=g.map(c=>build(c.getAttribute('onclick')));if(rows.some(r=>!r))return;
+    groups.forEach(g=>{const rows=g.map(c=>build(c.getAttribute('onclick')||c.getAttribute('data-vhg-onclick')));if(rows.some(r=>!r))return;
       g.forEach(c=>c.classList.add('m-orig'));g[0].insertAdjacentHTML('beforebegin',`<div class="ml-card">${rows.join('')}</div>`);});
     obs.takeRecords();busy=false;
   }
@@ -3274,4 +3305,30 @@ window.__vhgLegacyLoaded = true; if (window.__vhg) window.__vhg.legacyReady();
     // Leaving a spent modal entry onto the same page: nothing to re-render.
     if(dead&&location.href===deadHref&&!(ev.state&&'vhgModal' in ev.state)){ dead--; ev.stopImmediatePropagation(); }
   },true);
+})();
+
+// ── UX-6: chữ Trung (song ngữ) nhỏ & mờ hơn trên điện thoại — bọc các đoạn CJK trong <span class="zh">.
+// Chỉ đổi cách hiển thị; dữ liệu, báo cáo in và giao diện máy tính giữ nguyên.
+(function(){
+  const CJK=/[　-〿㐀-䶿一-鿿＀-￯]+(?:[\s,，、。:：;；()（）\/·.-]*[㐀-䶿一-鿿＀-￯]+)*/g;
+  const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','OPTION','SELECT','INPUT','TITLE']);
+  function wrap(root){
+    if(!root||!/[一-鿿]/.test(root.textContent||'')) return;
+    const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||SKIP.has(p.tagName)||p.closest('.zh,[contenteditable]')) return NodeFilter.FILTER_REJECT;
+      return /[一-鿿]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+    const nodes=[]; while(tw.nextNode()) nodes.push(tw.currentNode);
+    nodes.forEach(n=>{
+      const t=n.nodeValue; CJK.lastIndex=0; if(!CJK.test(t)) return; CJK.lastIndex=0;
+      const frag=document.createDocumentFragment(); let last=0, m;
+      while((m=CJK.exec(t))){ if(m.index>last) frag.append(t.slice(last,m.index)); const s=document.createElement('span'); s.className='zh'; s.lang='zh'; s.textContent=m[0]; frag.append(s); last=m.index+m[0].length; }
+      if(last<t.length) frag.append(t.slice(last));
+      n.replaceWith(frag);
+    });
+  }
+  let pend=new Set(), t=null;
+  const flush=()=>{ t=null; const roots=[...pend]; pend.clear(); roots.forEach(wrap); };
+  const mo=new MutationObserver(recs=>{ recs.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) pend.add(n); else if(n.nodeType===3&&n.parentElement) pend.add(n.parentElement); })); if(pend.size&&!t) t=requestAnimationFrame(flush); });
+  const start=()=>{ ['page-content','side-panel','modal-box'].forEach(id=>{ const el=document.getElementById(id); if(el){ wrap(el); mo.observe(el,{childList:true,subtree:true}); } }); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();

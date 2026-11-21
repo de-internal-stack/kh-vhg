@@ -44,22 +44,22 @@
 <!-- APP -->
 <div id="app">
   <div class="sidebar">
-    <div class="brand"><img class="brand-mark" data-logo alt="VHG"><div class="brand-t"><b>VHG QC</b><small>Quality Control Center</small></div><button type="button" class="sb-collapse" id="sb-collapse" onclick="toggleSbMini()" aria-label="Thu gọn menu" title="Thu gọn menu"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <div class="brand"><img class="brand-mark" data-logo alt="VHG"><div class="brand-t"><b>VHG QC</b><small>Quality Control Center</small></div><button type="button" class="sb-collapse" id="sb-collapse" data-vhg-onclick="toggleSbMini()" aria-label="Thu gọn menu" title="Thu gọn menu"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="sb-nav" id="sb-nav"></div>
     <div class="sb-footer">
       <div class="user-info" id="user-info"></div>
-      <button class="btn-logout m-theme" title="Giao diện sáng/tối" aria-label="Giao diện sáng/tối" onclick="toggleTheme()">◐</button><button class="btn-logout" title="Đăng xuất" onclick="vhgLogout()" data-ic="logout"></button>
+      <button class="btn-logout m-theme" title="Giao diện sáng/tối" aria-label="Giao diện sáng/tối" data-vhg-onclick="toggleTheme()">◐</button><button class="btn-logout" title="Đăng xuất" data-vhg-onclick="vhgLogout()" data-ic="logout"></button>
     </div>
   </div>
-  <div class="sb-backdrop" id="sb-backdrop" onclick="toggleSidebar(false)"></div>
+  <div class="sb-backdrop" id="sb-backdrop" data-vhg-onclick="toggleSidebar(false)"></div>
   <div class="main">
     <header class="topbar">
-      <button class="icon-btn menu-btn" title="Menu" onclick="toggleSidebar()" aria-label="Mở menu">☰</button><div class="m-ttl" id="m-ttl"></div>
-      <div class="search"><span data-ic="search"></span><input id="gsearch" placeholder="Tìm PO, mã hàng, phiếu…" autocomplete="off" oninput="doSearch(this.value)" onfocus="doSearch(this.value)" onblur="closeSearchSoon()"><kbd>/</kbd></div>
+      <button class="icon-btn menu-btn" title="Menu" data-vhg-onclick="toggleSidebar()" aria-label="Mở menu">☰</button><div class="m-ttl" id="m-ttl"></div>
+      <div class="search"><span data-ic="search"></span><input id="gsearch" placeholder="Tìm PO, mã hàng, phiếu…" autocomplete="off" data-vhg-oninput="doSearch(this.value)" data-vhg-onfocus="doSearch(this.value)" data-vhg-onblur="closeSearchSoon()"><kbd>/</kbd></div>
       <div class="top-right">
-        <button type="button" class="sync" id="sync-chip" onclick="vhgOpenSync()" aria-label="Trạng thái đồng bộ">…</button>
-        <button class="icon-btn m-srch" aria-label="Tìm kiếm" onclick="mSearchOpen()"><span data-ic="search"></span></button><div class="bell-wrap"><button class="bell-btn" onclick="toggleNotif(event)" title="Thông báo"><span data-ic="bell"></span><span class="bell-badge" id="bell-badge" style="display:none"></span></button><div class="notif-pop" id="notif-pop"></div></div>
-        <button class="icon-btn" id="theme-btn" title="Giao diện sáng/tối" onclick="toggleTheme()"></button>
+        <button type="button" class="sync" id="sync-chip" data-vhg-onclick="vhgOpenSync()" aria-label="Trạng thái đồng bộ">…</button>
+        <button class="icon-btn m-srch" aria-label="Tìm kiếm" data-vhg-onclick="mSearchOpen()"><span data-ic="search"></span></button><div class="bell-wrap"><button class="bell-btn" data-vhg-onclick="toggleNotif(event)" title="Thông báo"><span data-ic="bell"></span><span class="bell-badge" id="bell-badge" style="display:none"></span></button><div class="notif-pop" id="notif-pop"></div></div>
+        <button class="icon-btn" id="theme-btn" title="Giao diện sáng/tối" data-vhg-onclick="toggleTheme()"></button>
       </div>
     </header>
     <div class="page-head"><div class="ph-t"><h1 id="page-title">Tổng quan</h1><div class="ph-sub" id="page-sub"></div></div><div class="header-actions" id="header-actions"></div></div>
@@ -68,18 +68,18 @@
 </div>
 
 <!-- Side panel -->
-<div class="sp-overlay" id="sp-overlay" onclick="closePanel()"></div>
+<div class="sp-overlay" id="sp-overlay" data-vhg-onclick="closePanel()"></div>
 <div class="side-panel" id="side-panel">
   <div class="sp-header">
     <span id="sp-title" style="font-weight:700;font-size:15px"></span>
-    <span><button class="sp-close" title="Mở rộng / thu gọn" onclick="toggleSidePanelFull()">⤢</button>
-    <button class="sp-close" onclick="closePanel()">✕</button></span>
+    <span><button class="sp-close" title="Mở rộng / thu gọn" data-vhg-onclick="toggleSidePanelFull()">⤢</button>
+    <button class="sp-close" data-vhg-onclick="closePanel()">✕</button></span>
   </div>
   <div class="sp-body" id="sp-body"></div>
 </div>
 
 <!-- Modal -->
-<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+<div class="modal-overlay" id="modal-overlay" data-vhg-onclick="closeModal(event)">
   <div class="modal" id="modal-box"></div>
 </div>
 
