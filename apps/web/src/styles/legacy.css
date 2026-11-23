@@ -1576,3 +1576,17 @@ td.po-types .t-col,td.po-types .type-chip{margin:2px 4px 2px 0}
 .ml-type::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tc)}
 
 @media(min-width:641px){.po-filter{flex-direction:row;flex-wrap:wrap;align-items:center}.po-filter .form-input{flex:0 1 420px}.po-filter .po-type{flex:0 0 260px}.po-filter .po-chips{flex-basis:100%}}
+
+/* Báo cáo ảnh công đoạn (PHL): rộng bằng khối Thông tin PO, mỗi công đoạn một hàng */
+.phl-wrap{max-width:1180px;padding-bottom:96px}
+.phl-st{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;margin-bottom:12px}
+.phl-st.ok{border-left-color:var(--pass)}
+.phl-side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.phl-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.phl-h b{font-size:14px;font-weight:600;line-height:1.3}
+.phl-n{width:26px;height:26px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--surface-3);color:var(--text-2)}
+.phl-st.ok .phl-n{background:var(--green-soft);color:var(--green)}
+.phl-cam{margin-top:6px;align-self:flex-start}
+.phl-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.phl-fields .form-textarea{min-height:104px;resize:vertical}
+@media(max-width:900px){.phl-st{grid-template-columns:1fr}.phl-fields{grid-template-columns:1fr}}

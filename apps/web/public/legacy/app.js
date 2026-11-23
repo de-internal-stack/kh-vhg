@@ -2138,22 +2138,24 @@ function renderPhotoLogForm(id){
   const ins=gi(id);
   if(!ins.stages){ ins.stages=PHL_STAGES.map(name=>({name,date:'',photos:[],desc:'',issue:'',fix:''})); }
   const done=ins.stages.filter(s=>s.photos.length||s.desc).length;
-  document.getElementById('page-title').textContent=`11H PHL · ${ins.poId}`;document.getElementById('page-sub').textContent='Báo cáo ảnh theo công đoạn';
+  document.getElementById('page-title').textContent=`${typeName("PHL")} · ${ins.poId}`;document.getElementById('page-sub').textContent='Báo cáo ảnh theo công đoạn';
   document.getElementById('header-actions').innerHTML=`<span style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">${done}/${esc(ins.stages.length)}</strong> công đoạn</span>`;
-  const cards=ins.stages.map((s,k)=>`<div class="check-card ${s.photos.length||s.desc?'pass-state':''}">
-    <div class="check-label">${k+1}. ${esc(s.name)}</div>
-    <div class="phl-g" style="display:grid;grid-template-columns:160px 1fr;gap:10px;align-items:start">
-      <div><label class="form-label">Ngày</label><input type="date" class="form-input" value="${esc(s.date)}" onchange="setStage('${id}',${k},'date',this.value)"></div>
-      <div><label class="form-label">Mô tả</label><textarea class="check-note" style="margin:0" oninput="setStage('${id}',${k},'desc',this.value)">${esc(s.desc)}</textarea></div>
+  // Desktop: mỗi công đoạn một hàng — trái: số, tên, ngày, ảnh; phải: Mô tả · Vấn đề · Cách xử lý cạnh nhau.
+  const cards=ins.stages.map((s,k)=>{const ok=s.photos.length||s.desc;return `<section class="phl-st ${ok?'ok':''}">
+    <div class="phl-side">
+      <div class="phl-h"><span class="phl-n">${k+1}</span><b>${esc(s.name)}</b></div>
+      <label class="form-label" for="phl-d-${k}">Ngày</label>
+      <input id="phl-d-${k}" type="date" class="form-input" value="${esc(s.date)}" onchange="setStage('${id}',${k},'date',this.value)">
+      <button class="btn btn-outline btn-sm phl-cam" onclick="addStagePhotos('${id}',${k})">📷 Ảnh công đoạn${s.photos.length?` (${esc(s.photos.length)})`:''}</button>
+      ${thumbsHtml(s.photos,j=>`delStagePhoto('${id}',${k},${j})`)}
     </div>
-    <div class="phl-g" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-      <div><label class="form-label">Vấn đề</label><textarea class="check-note" style="margin:0" oninput="setStage('${id}',${k},'issue',this.value)">${esc(s.issue)}</textarea></div>
-      <div><label class="form-label">Cách xử lý</label><textarea class="check-note" style="margin:0" oninput="setStage('${id}',${k},'fix',this.value)">${esc(s.fix)}</textarea></div>
+    <div class="phl-fields">
+      <div><label class="form-label" for="phl-m-${k}">Mô tả</label><textarea id="phl-m-${k}" class="form-textarea" rows="4" placeholder="Đã làm gì, kết quả ra sao" oninput="setStage('${id}',${k},'desc',this.value)">${esc(s.desc)}</textarea></div>
+      <div><label class="form-label" for="phl-i-${k}">Vấn đề</label><textarea id="phl-i-${k}" class="form-textarea" rows="4" placeholder="Lỗi / bất thường (nếu có)" oninput="setStage('${id}',${k},'issue',this.value)">${esc(s.issue)}</textarea></div>
+      <div><label class="form-label" for="phl-f-${k}">Cách xử lý</label><textarea id="phl-f-${k}" class="form-textarea" rows="4" placeholder="Đã / sẽ xử lý thế nào" oninput="setStage('${id}',${k},'fix',this.value)">${esc(s.fix)}</textarea></div>
     </div>
-    <button class="btn btn-outline btn-sm" style="margin-top:8px" onclick="addStagePhotos('${id}',${k})">📷 Ảnh công đoạn${s.photos.length?` (${esc(s.photos.length)})`:''}</button>
-    ${thumbsHtml(s.photos,j=>`delStagePhoto('${id}',${k},${j})`)}
-  </div>`).join('');
-  document.getElementById('page-content').innerHTML=`<div style="max-width:760px;padding-bottom:80px">
+  </section>`;}).join('');
+  document.getElementById('page-content').innerHTML=`<div class="phl-wrap">
     <div class="card m-hide2" style="font-size:13px;color:var(--muted)">Báo cáo ảnh theo công đoạn cho hàng mẫu door/frame (khung, cửa, mặt hộc). Mỗi công đoạn ghi ngày, ảnh, mô tả, vấn đề và cách xử lý.</div>${cards}</div>
     <div class="insp-footer"><div class="insp-progress"><strong>${done}/${esc(ins.stages.length)}</strong> công đoạn đã ghi nhận</div>
     <div style="display:flex;gap:8px"><button class="btn btn-outline" onclick="saveDraft('${id}')">Lưu nháp</button><button class="btn btn-primary" onclick="submitInsp('${id}')">Nộp báo cáo →</button></div></div>`;
