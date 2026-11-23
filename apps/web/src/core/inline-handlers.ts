@@ -125,7 +125,7 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
   'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'openCreatePO', 'addPOLine', 'submitCreatePO', 'setLoadVal', 'setLoadNote', 'setLoadHeader', 'submitLoad', 'approveLoad', 'rejectLoad', 'printLoad', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
   'setStaffF', 'setStage', 'showCAPADetail', 'showInspDetail', 'showLoadDetail', 'showNCRDetail', 'showPODetail', 'showRejectModal',
-  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'setPOFilter', 'searchPOs', 'setListFilter', 'searchList', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
+  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'setPOFilter', 'searchPOs', 'setListFilter', 'searchList', 'passSection', 'openStaffFromDash', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
   'submitShipException', 'switchInspTab', 'toggleClosest', 'toggleNotif', 'toggleRowOpen', 'toggleSbMini', 'toggleSidePanelFull', 'toggleSidebar',
   'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
 ]);
@@ -187,7 +187,9 @@ export function renameInlineHandlers(html: string): string {
 export function installInlineHandlers(doc: Document = document) {
   // data-vhg-on* attributes (index.html, rewritten markup) are always ours to run; plain on* only when the
   // browser blocks inline handlers (production CSP) — the Vite dev server runs those natively.
-  const blocked = inlineHandlersBlocked(doc);
+  // Production build: always interpret (markup is rewritten, so native handlers never run twice) — and skip the
+  // probe, which itself logs one CSP violation. Dev server: probe (inline handlers run natively there).
+  const blocked = import.meta.env.PROD || inlineHandlersBlocked(doc);
   const cache = new Map<string, Call[]>();
   const compile = (src: string) => {
     let c = cache.get(src);
