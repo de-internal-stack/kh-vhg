@@ -125,7 +125,7 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'rememberOpen', 'renderMore', 'renderPhotos', 'resetInspF', 'saveDraft', 'scrollToSoon', 'selectType', 'setCatTab',
   'setFailDesc', 'setInspF', 'setItemValue', 'setLoadItem', 'openCreatePO', 'addPOLine', 'submitCreatePO', 'setLoadVal', 'setLoadNote', 'setLoadHeader', 'submitLoad', 'approveLoad', 'rejectLoad', 'printLoad', 'setNCRFilter', 'setNote', 'setResult', 'setSev',
   'setStaffF', 'setStage', 'showCAPADetail', 'showInspDetail', 'showLoadDetail', 'showNCRDetail', 'showPODetail', 'showRejectModal',
-  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'setPOFilter', 'searchPOs', 'setListFilter', 'searchList', 'passSection', 'openStaffFromDash', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
+  'sortStaff', 'startInspection', 'submitCAPACreate', 'submitCreateInsp', 'submitIncomplete', 'jumpToMissing', 'filterLoadPO', 'setPOFilter', 'setPOType', 'searchPOs', 'setListFilter', 'searchList', 'passSection', 'openStaffFromDash', 'submitCreateLoad', 'submitInsp', 'submitReassign', 'submitReject',
   'submitShipException', 'switchInspTab', 'toggleClosest', 'toggleNotif', 'toggleRowOpen', 'toggleSbMini', 'toggleSidePanelFull', 'toggleSidebar',
   'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
 ]);
