@@ -1563,3 +1563,16 @@ table.rep-type tr.rep-empty td{color:var(--muted);opacity:.65}
 .kpi-card.zero::before,.kpi-card.zero::after{background:var(--line)!important;border-color:var(--line)!important}
 
 .m-org{display:inline-block;background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:0 8px;font-size:12px;font-weight:500}
+
+/* PO: lọc theo loại phiếu */
+.po-filter .po-type{max-width:260px}
+@media(max-width:640px){.po-filter .po-type{max-width:none;height:44px}}
+
+/* PO: loại phiếu trong bảng / thẻ */
+td.po-types{white-space:normal}
+td.po-types .t-col,td.po-types .type-chip{margin:2px 4px 2px 0}
+.ml-types{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.ml-type{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--tc) 10%,#fff);color:var(--tc)}
+.ml-type::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tc)}
+
+@media(min-width:641px){.po-filter{flex-direction:row;flex-wrap:wrap;align-items:center}.po-filter .form-input{flex:0 1 420px}.po-filter .po-type{flex:0 0 260px}.po-filter .po-chips{flex-basis:100%}}
