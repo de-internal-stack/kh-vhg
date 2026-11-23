@@ -100,6 +100,24 @@ export async function canViewRecord(db: Pick<typeof prisma, '$queryRawUnsafe'>, 
   return !!rows[0]?.ok;
 }
 
+/**
+ * F-5: commercial data from the PO source (prices, amounts, bank accounts, payment terms, legal reps, approvers)
+ * is not needed for inspection and must not reach QC devices (incl. third-party / outsourcing QC).
+ */
+const COMMERCIAL = /tiền|(?<!đánh )giá|price|amount|vat|t[aà]i kho[aả]n|account|bank|ng[aâ]n h[aà]ng|payment|thanh to[aá]n|đại diện|representative|ch[uứ]c v[uụ]|danh x[uư]ng|m[aã] s[oố] thu[eế]|tax|k[eế] to[aá]n|bod|coo|ph[eê] duy[eệ]t|beneficiary|swift|incoterm|ph[aá]p nh[aâ]n/i;
+type Attr = { label?: unknown; value?: unknown; details?: Attr[] };
+const keep = (a: Attr) => !COMMERCIAL.test(String(a?.label ?? ''));
+export function stripCommercial(po: Record<string, unknown>): Record<string, unknown> {
+  const cf = Array.isArray(po.customFields) ? (po.customFields as Attr[]) : null;
+  const lines = Array.isArray(po.lines) ? (po.lines as Record<string, unknown>[]) : [];
+  return {
+    ...po,
+    sourceUrl: null,
+    customFields: cf ? cf.filter(keep).map((f) => (Array.isArray(f.details) ? { ...f, details: f.details.filter(keep) } : f)) : po.customFields,
+    lines: lines.map((l) => (Array.isArray(l.attrs) ? { ...l, attrs: (l.attrs as Attr[]).filter(keep) } : l)),
+  };
+}
+
 export async function pullChanges(user: AuthUser, cursor: bigint, limit: number) {
   const rows = await prisma.$queryRawUnsafe<
     { collection: string; id: string; version: number; seq: bigint; deleted_at: Date | null; payload: Record<string, unknown> }[]
@@ -108,10 +126,11 @@ export async function pullChanges(user: AuthUser, cursor: bigint, limit: number)
   const page = rows.slice(0, limit);
   const changes: Change[] = page.map((r) => ({
     collection: r.collection, id: r.id, version: r.version, seq: r.seq.toString(), deleted: !!r.deleted_at,
-    data: r.deleted_at ? null : r.payload,
+    data: r.deleted_at ? null : r.collection === 'pos' && user.role === 'qc' ? stripCommercial(r.payload) : r.payload,
   }));
   const next = page.length ? page[page.length - 1].seq : cursor;
-  let scopeKey = `${user.role}:${user.authVersion}`;
+  // "f5": bumped when the payload shape for a role changes (F-5 stripped commercial PO data) → one full resync + prune.
+  let scopeKey = `${user.role}:${user.authVersion}:f5b`;
   if (user.role === 'qc' || user.role === 'mer') {
     const k = await prisma.$queryRawUnsafe<{ k: string }[]>(SCOPE_KEY_SQL, user.id, user.role);
     scopeKey += ':' + k[0].k;

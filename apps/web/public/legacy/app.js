@@ -295,7 +295,7 @@ function setPage(title, html, actions=''){
   document.getElementById('page-title').textContent = title;
   document.getElementById('page-sub').textContent = PAGE_SUB[CURRENT_PAGE]||'';document.getElementById('page-sub').style.fontStyle='';
   const RL={admin:'Admin',lead:'Lead QC',qc:'Nhân viên QC',mer:'Merchandiser'};
-  document.getElementById('page-content').innerHTML = (CURRENT_PAGE==='dashboard'&&typeof ME!=='undefined'&&ME?`<div class="m-hi"><b>Xin chào, ${esc(ME.name||'')}</b><small>${RL[ME.role]||''}</small></div>`:'')+html;
+  document.getElementById('page-content').innerHTML = (CURRENT_PAGE==='dashboard'&&typeof ME!=='undefined'&&ME?`<div class="m-hi"><b>Xin chào, ${esc(ME.name||'')}</b><small>${RL[ME.role]||''}${ME.org&&ME.org!==RL[ME.role]?` · <span class="m-org">${esc(ME.org)}</span>`:''}</small></div>`:'')+html;
   document.getElementById('header-actions').innerHTML = actions;
 }
 
@@ -416,6 +416,7 @@ function renderDashboard(){
 }
 
 function kpi(cls,label,val,page){
+  if(/^\s*0\s*%?\s*$/.test(String(val))) cls+=' zero'; // F-4: 0 là trung tính (xám), không tô đỏ/xanh
   return `<div class="kpi-card ${cls}" ${page?`style="cursor:pointer" onclick="navigate('${page}')"`:''}><div class="kpi-label">${label}</div><div class="kpi-value">${val}</div></div>`;
 }
 // ── Theo dõi PO (dùng chung cho Tổng quan — thay cho module Tiến độ PO) ──
@@ -542,10 +543,10 @@ function renderDashboardLead(){
 
   setPage('Tổng quan', dashLeadMobileA(submitted,ncrOpen,thisWeek,all,passRate)+`<div class="dA-desk">
     <div class="kpi-row">
-      <div class="kpi-card orange"><div class="kpi-label">Chờ duyệt</div><div class="kpi-value">${esc(submitted.length)}</div></div>
-      <div class="kpi-card red"><div class="kpi-label">Vấn đề mở</div><div class="kpi-value">${esc(ncrOpen.length)}</div></div>
-      <div class="kpi-card teal"><div class="kpi-label">Phiếu tuần này</div><div class="kpi-value">${esc(thisWeek.length)}</div></div>
-      <div class="kpi-card green"><div class="kpi-label">Tỷ lệ đạt</div><div class="kpi-value">${passRate}%</div></div>
+      ${kpi('orange','Chờ duyệt',esc(submitted.length))}
+      ${kpi('red','Vấn đề mở',esc(ncrOpen.length))}
+      ${kpi('teal','Phiếu tuần này',esc(thisWeek.length))}
+      ${kpi('green','Tỷ lệ đạt',(passRate)+'%')}
     </div>
     <div class="section-title">Cần duyệt ngay</div>
     ${cards}
@@ -571,10 +572,23 @@ function dashLeadMobileA(submitted,ncrOpen,thisWeek,all,passRate){
     <div class="da-strip"><div${hot(submitted.length)}><b>${esc(submitted.length)}</b><small>Chờ duyệt</small></div><div${hot(ncrOpen.length)}><b>${esc(ncrOpen.length)}</b><small>Vấn đề mở</small></div><div><b>${esc(thisWeek.length)}</b><small>Phiếu tuần</small></div><div><b>${all.length?passRate+'%':'—'}</b><small>Tỷ lệ đạt</small></div></div>
     <div class="da-sec"><div class="da-h"><h3>Cần duyệt ngay</h3>${submitted.length>5?`<button type="button" class="da-link" onclick="navigate('review')">Xem tất cả ${esc(submitted.length)}</button>`:''}</div>
       <div class="da-card">${rev||empty('Không có phiếu chờ duyệt','Phiếu QC nộp sẽ hiện ở đây để bạn duyệt.')}</div></div>
+    ${daTeam()}
     <div class="da-sec"><div class="da-h"><h3>PO sắp giao</h3><button type="button" class="da-link" onclick="navigate('pos')">Tất cả PO</button></div>
       <div class="da-card">${soon||empty('Không có PO giao trong 7 ngày tới','PO trễ hoặc sắp tới hạn sẽ hiện ở đây.')}</div></div>
   </div>`;
 }
+// O-2: "Đội QC" — ai đang quá hạn / ôm nhiều việc, bấm vào xem & điều chuyển
+function daTeam(){
+  const qcs=USERS.filter(u=>u.role==='qc'&&u.active!==false).map(u=>{
+    const mine=DB.inspections.filter(i=>i.assignedTo===u.id&&['pending','draft','rejected'].includes(i.status));
+    const over=mine.filter(i=>i.dueDate&&daysLeft(i.dueDate)<0).length;
+    return {u,act:mine.length,over};
+  }).filter(r=>r.act).sort((a,b)=>b.over-a.over||b.act-a.act);
+  if(!qcs.length) return '';
+  const rows=qcs.slice(0,4).map(r=>`<button type="button" class="da-row" data-uid="${esc(r.u.id)}" onclick="openStaffFromDash(this.dataset.uid)">${avatarHtml(r.u.id,36)}<span class="da-tx"><span class="da-t1">${esc(r.u.name)}${r.u.org?` <span class="da-pill p-none">${esc(r.u.org)}</span>`:''}</span><span class="da-t2">${esc(r.act)} việc đang làm${r.over?` · <b class="da-over">${esc(r.over)} quá hạn</b>`:''}</span></span><svg class="da-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`).join('');
+  return `<div class="da-sec"><div class="da-h"><h3>Đội QC</h3><button type="button" class="da-link" onclick="navigate('staff')">Nhân sự QC</button></div><div class="da-card">${rows}</div></div>`;
+}
+function openStaffFromDash(uid){ navigate('staff'); if(window.showStaffTasks) showStaffTasks(uid); }
 function daPORow(po){
   const ST={issue:['p-issue','Có vấn đề'],none:['p-none','Chưa có phiếu'],progress:['p-prog','Đang kiểm'],done:['p-done','Hoàn tất']};
   const st=ST[poState(po)], dl=daysLeft(po.etd), ins=DB.inspections.filter(i=>insPOIds(i).includes(po.id)), ap=ins.filter(i=>i.status==='approved').length;
@@ -1059,10 +1073,10 @@ function renderReports(){
       <span class="chip">Quý này</span>
     </div>
     <div class="kpi-row">
-      <div class="kpi-card teal"><div class="kpi-label">Tổng phiếu</div><div class="kpi-value">${esc(DB.inspections.length)}</div></div>
-      <div class="kpi-card green"><div class="kpi-label">Đã duyệt</div><div class="kpi-value">${esc(DB.inspections.filter(i=>i.status==='approved').length)}</div></div>
-      <div class="kpi-card red"><div class="kpi-label">Vấn đề mở</div><div class="kpi-value">${esc(DB.ncrs.filter(n=>n.status==='open').length)}</div></div>
-      <div class="kpi-card orange"><div class="kpi-label">Trả lại</div><div class="kpi-value">${esc(DB.inspections.filter(i=>i.status==='rejected').length)}</div></div>
+      ${kpi('teal','Tổng phiếu',esc(DB.inspections.length))}
+      ${kpi('green','Đã duyệt',esc(DB.inspections.filter(i=>i.status==='approved').length))}
+      ${kpi('red','Vấn đề mở',esc(DB.ncrs.filter(n=>n.status==='open').length))}
+      ${kpi('orange','Trả lại',esc(DB.inspections.filter(i=>i.status==='rejected').length))}
     </div>
     <div class="chart-wrap">
       <div class="chart-title">Top 5 lỗi phổ biến</div>
@@ -3034,7 +3048,7 @@ const _rrDoc=rerenderDoc;window.rerenderDoc=rerenderDoc=function(id){const r=_rr
     const rest=all.filter(x=>!prim.includes(x));
     const cur=CURRENT_PAGE;
     el.innerHTML=prim.map(id=>`<button type="button" class="bn-item ${cur===id?'on':''}" ${cur===id?'aria-current="page"':''} onclick="navigate('${id}')"><span class="bn-ic">${ic(NAV_ICON[id]||'file')}${badge(id)}</span><span class="bn-l">${SHORT[id]||id}</span></button>`).join('')
-      +(rest.length?`<button type="button" class="bn-item ${rest.includes(cur)||cur==='more'?'on':''}" onclick="navigate('more')"><span class="bn-ic"><svg class="i" viewBox="0 0 24 24">${MORE}</svg></span><span class="bn-l">Thêm</span></button>`:'');
+      +(true?`<button type="button" class="bn-item ${rest.includes(cur)||cur==='more'?'on':''}" onclick="navigate('more')"><span class="bn-ic"><svg class="i" viewBox="0 0 24 24">${MORE}</svg></span><span class="bn-l">Thêm</span></button>`:'');
   };
   // nút quay lại trên màn điền phiếu (mobile ẩn bottom nav)
   const backBtn=()=>{const h=document.querySelector('.page-head .ph-t');if(!h)return;let b=document.getElementById('pg-back');
@@ -3104,8 +3118,8 @@ window.mSearchOpen=function(){document.querySelector('.topbar').classList.add('s
       return row({on,lead:esc((typeInfo(i.type).name||i.type).charAt(0)),title:e(home?i.poId:i.id),
         badge:home?(hasNCR?pill('NCR','danger'):(i.status==='rejected'?pill('Bị trả lại','danger'):'')):pill(SL[i.status]||i.status,TONE[i.status]),
         sub:e(po.product),
-        meta:home?(i.status==='submitted'?`${e(getUser(i.assignedTo).name)} · ${timeAgo(i.submittedAt)}`:`${e(po.factory)} · Hạn ${fmtDate(i.dueDate)}${od?` · <b class="c-danger">quá hạn ${-dl} ngày</b>`:''}`)
-          :`${e(i.poId)} · Hạn ${fmtDate(i.dueDate)}${od?' · <b class="c-danger">quá hạn</b>':''}${pc.total?` · ${esc(pc.pass)}/${esc(pc.total)}`:''}`,
+        meta:home?(i.status==='submitted'?`${e(getUser(i.assignedTo).name)} · ${timeAgo(i.submittedAt)}`:`${e(po.factory)} · Hạn ${fmtDate(i.dueDate)}${od?` · <b class="c-warn">quá hạn ${-dl} ngày</b>`:''}`)
+          :`${e(i.poId)} · Hạn ${fmtDate(i.dueDate)}${od?' · <b class="c-warn">quá hạn</b>':''}${pc.total?` · ${esc(pc.pass)}/${esc(pc.total)}`:''}`,
         trail:home&&['pending','draft','rejected'].includes(i.status)?pill(i.status==='draft'?'Tiếp':i.status==='rejected'?'Sửa':'Làm','brand'):''});}
     if(fn==='showPODetail'){const po=getPO(id);const t=poTrack(po);const S={issue:['Có vấn đề','danger'],none:['Chưa có phiếu','neutral'],progress:['Đang kiểm','info'],done:['Hoàn tất','ok']}[poState(po)];
       return row({on,title:e(po.id),badge:pill(S[0],S[1]),sub:e(po.product),
@@ -3331,4 +3345,40 @@ window.__vhgLegacyLoaded = true; if (window.__vhg) window.__vhg.legacyReady();
   const mo=new MutationObserver(recs=>{ recs.forEach(r=>r.addedNodes.forEach(n=>{ if(n.nodeType===1) pend.add(n); else if(n.nodeType===3&&n.parentElement) pend.add(n.parentElement); })); if(pend.size&&!t) t=requestAnimationFrame(flush); });
   const start=()=>{ ['page-content','side-panel','modal-box'].forEach(id=>{ const el=document.getElementById(id); if(el){ wrap(el); mo.observe(el,{childList:true,subtree:true}); } }); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+
+// ── F-1: "Đạt các mục còn trống" ở đầu mỗi phần của phiếu — chỉ điền ô CHƯA chọn, không đè ô đã chấm (Fail giữ nguyên).
+(function(){
+  const sectionsOf=root=>{ // giống cách dfPager chia phần: mỗi phần bắt đầu ở một .df-sec
+    const out=[];let cur=null;
+    for(const el of root.children){ if(el.matches('.dfp-bar,.dfp-nav,.df-bulk'))continue;
+      const sec=el.matches('.df-sec')?el:(el.firstElementChild&&el.firstElementChild.matches('.df-sec')?el.firstElementChild:null);
+      if(sec){cur={sec,top:el,els:[el]};out.push(cur);} else if(cur) cur.els.push(el); }
+    return out;
+  };
+  const emptyGroups=s=>s.els.flatMap(el=>[...el.querySelectorAll('.ppf')]).filter(g=>!g.querySelector('.ppf-b.on')&&g.querySelector('.ppf-b.pass'));
+  function addBulk(){
+    const root=document.getElementById('df-root'); if(!root) return;
+    root.querySelectorAll('.df-bulk').forEach(x=>x.remove());
+    sectionsOf(root).forEach((s,k)=>{
+      const n=emptyGroups(s).length; if(n<2) return;
+      const b=document.createElement('div'); b.className='df-bulk';
+      if(s.top.classList.contains('dfp-hid')&&s.top===s.sec) b.classList.add('dfp-hid');
+      b.innerHTML=`<button type="button" class="btn btn-outline btn-sm" data-k="${k}" onclick="passSection(this.dataset.k)">✓ Đạt ${n} mục còn trống</button><small>Chỉ điền ô chưa chọn — mục Fail giữ nguyên</small>`;
+      s.sec.insertAdjacentElement('afterend',b);
+    });
+  }
+  window.passSection=function(k){
+    const root=document.getElementById('df-root'); if(!root) return;
+    const s=sectionsOf(root)[+k]; if(!s) return;
+    let id=null,n=0;
+    emptyGroups(s).forEach(g=>{
+      const h=g.querySelector('.ppf-b.pass'), src=h.getAttribute('data-vhg-onclick')||h.getAttribute('onclick')||'';
+      const m=/dfSet\('([^']+)','([^']+)'/.exec(src); if(!m) return;
+      const ins=gi(m[1]); if(!ins) return; id=m[1]; dset(ins,m[2],'pass'); n++;
+    });
+    if(!id) return;
+    const ins=gi(id); docSync(ins); saveDB(); rerenderDoc(id); toast(`Đã chấm Đạt ${n} mục — kiểm lại mục nào Fail thì đổi`,'success');
+  };
+  const _dp=dfPager; dfPager=function(){ const r=_dp.apply(this,arguments); addBulk(); return r; };
 })();

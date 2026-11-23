@@ -70,6 +70,9 @@ export class SyncEngine {
       this.bc?.postMessage({ type: 'committed' });
     });
     addEventListener('online', this.onWake);
+    // F-6: show "Offline" the moment the device loses network, not at the next failed sync.
+    addEventListener('offline', () => this.emit({ reachable: false, lastError: null }));
+    if (!navigator.onLine) this.emit({ reachable: false, lastError: null });
     document.addEventListener('visibilitychange', this.onVisible);
     addEventListener('focus', this.onWake);
     try {

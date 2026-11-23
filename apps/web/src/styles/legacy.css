@@ -1552,3 +1552,14 @@ table.rep-type tr.rep-empty td{color:var(--muted);opacity:.65}
   /* Mẫu A: PO list — ô tìm + chip dính đầu khi cuộn */
   .po-filter{position:sticky;top:var(--header-h,56px);z-index:5;background:var(--bg);margin:-4px -16px 12px;padding:8px 16px 10px;border-bottom:1px solid var(--line)}
 }
+
+/* F-1 bulk pass */
+.df-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 10px}
+.df-bulk small{color:var(--muted);font-size:12px}
+@media(max-width:640px){.df-bulk .btn{min-height:44px;flex:1 1 100%}}
+
+/* F-4: zero KPIs are neutral */
+.kpi-card.zero .kpi-value{color:var(--muted-2)!important}
+.kpi-card.zero::before,.kpi-card.zero::after{background:var(--line)!important;border-color:var(--line)!important}
+
+.m-org{display:inline-block;background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:0 8px;font-size:12px;font-weight:500}
