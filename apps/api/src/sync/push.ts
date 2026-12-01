@@ -29,6 +29,22 @@ async function assertNotificationAllowed(tx: Tx, user: AuthUser, after: Record<s
 }
 
 /**
+ * Pentest PT-08: an NCR raised by a QC must hang off an inspection that QC can see, and its PO must be
+ * that inspection's PO (prototype: createNCRFromItem uses inspId=<inspection>, poId=<inspection PO>).
+ */
+async function assertNcrRefs(tx: Tx, user: AuthUser, after: Record<string, unknown>) {
+  const inspId = String(after.inspId ?? '');
+  if (!(await canViewRecord(tx, user, 'inspections', inspId))) throw new RuleError('forbidden', 'Không được tạo NCR cho phiếu ngoài phạm vi của bạn');
+  const rows = await tx.$queryRawUnsafe<{ po_id: string; po_ids: string[] }[]>(
+    `SELECT po_id, po_ids FROM inspections WHERE id = $1 AND deleted_at IS NULL`, inspId,
+  );
+  const insp = rows[0];
+  if (!insp) throw new RuleError('invalid', 'Phiếu kiểm tra không tồn tại');
+  const pos = new Set([insp.po_id, ...(insp.po_ids ?? [])]);
+  if (after.poId != null && !pos.has(String(after.poId))) throw new RuleError('invalid', 'PO của NCR phải là PO của phiếu kiểm tra');
+}
+
+/**
  * Photos newly referenced by a record must belong to that record or to a record the user may see.
  * Otherwise a user could reference a foreign photo URL in their own NCR and gain access to it
  * (the file route lets NCR viewers see photos the NCR reuses). Unknown ids are allowed: offline
@@ -190,6 +206,7 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
       if (after) {
         await assertAttachmentRefs(tx, user, coll, m.id, curPayload, after);
         if (coll === 'notifications' && !curPayload) await assertNotificationAllowed(tx, user, after);
+        if (coll === 'ncrs' && !curPayload && !isOpsUser(user)) await assertNcrRefs(tx, user, after);
         assertNoInlineBinary(after);
         assertSafeUrls(after);
         for (const c of def.columns) if (c.required && columnValue(c, after) == null) throw new RuleError('invalid', `Thiếu trường bắt buộc: ${c.column}`);
@@ -207,7 +224,8 @@ async function applyOne(user: AuthUser, m: Mutation, ip?: string): Promise<Mutat
     // Server-stamped workflow timestamps (client clocks are untrusted for approvals).
     if (after && coll === 'inspections' && curPayload && curPayload.status !== after.status && after.status === 'approved') {
       after.approvedAt = new Date().toISOString();
-      if (!changed.includes('approvedAt')) changed.push('approvedAt');
+      after.approvedBy = user.id; // pentest PT-05: who approved is recorded by the server, not the client
+      for (const f of ['approvedAt', 'approvedBy']) if (!changed.includes(f)) changed.push(f);
     }
 
     const newVersion = (cur?.version ?? 0) + 1;

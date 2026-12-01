@@ -86,7 +86,7 @@ test('draft recovery: typing survives an offline reload (autosave to IndexedDB)'
   // NCR created offline by QC with a typed description
   await Q.page.evaluate(() => {
     const w = window as any;
-    w.__vhg.getDB().ncrs.push({ id: w.__vhg.newId('NCR'), poId: 'PO-48150', severity: 'minor', status: 'open', desc: '', createdBy: 'qc1', createdAt: new Date().toISOString(), photos: [], followers: [] });
+    w.__vhg.getDB().ncrs.push({ id: w.__vhg.newId('NCR'), inspId: 'INS-006', poId: 'PO-48150', severity: 'minor', status: 'open', desc: '', createdBy: 'qc1', createdAt: new Date().toISOString(), photos: [], followers: [] });
     w.saveDB();
   });
   const id = await Q.page.evaluate(() => (window as any).__vhg.getDB().ncrs.at(-1).id);

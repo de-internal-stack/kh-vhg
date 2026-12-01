@@ -7,7 +7,7 @@ import { requireUser, type AuthUser } from '../auth/session.js';
 import { ApiError, badRequest, forbidden, notFound } from '../lib/errors.js';
 import { audit } from '../audit.js';
 import { processImage, ImageError } from './image.js';
-import { canUploadRole, canViewEntity } from './access.js';
+import { canUploadRole, canUploadTo, canViewEntity } from './access.js';
 import { referencedAttachments } from '../sync/push.js';
 import { COLLECTIONS, type Writable } from '../sync/collections.js';
 
@@ -77,7 +77,13 @@ export async function attachmentRoutes(app: FastifyInstance, cfg: Config, storag
 
     const access = await canViewEntity(user, meta.data.entityType, meta.data.entityId);
     if (access === 'missing') throw new ApiError(409, 'entity_missing', 'Bản ghi chưa có trên server — sẽ thử lại sau khi đồng bộ');
-    if (access === 'denied') throw forbidden();
+    if (access === 'denied' || !(await canUploadTo(user, meta.data.entityType, meta.data.entityId))) throw forbidden();
+    // Pentest PT-14: per-user daily storage quota (disk is finite; photos are ~0.3–1 MB after client compression).
+    const since = new Date(Date.now() - 86400_000);
+    const used = await prisma.attachment.aggregate({ where: { uploadedBy: user.id, createdAt: { gt: since } }, _sum: { sizeBytes: true } });
+    if ((used._sum.sizeBytes ?? 0) + file.length > cfg.UPLOAD_DAILY_MB * 1024 * 1024) {
+      throw new ApiError(429, 'quota_exceeded', `Đã vượt hạn mức tải ảnh trong 24 giờ (${cfg.UPLOAD_DAILY_MB} MB) — liên hệ quản trị`);
+    }
 
     let img;
     try {

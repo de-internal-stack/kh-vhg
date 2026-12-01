@@ -19,6 +19,11 @@ describe('production config', () => {
     expect(r.json()).toMatchObject({ status: 'ok', db: true, storage: true, storageDriver: expect.any(String) });
   });
 
+  it('pentest PT-11: behind a reverse proxy on the same host (socket = loopback), Internet clients get only {status}', async () => {
+    const r = await app.inject({ method: 'GET', url: '/api/health', remoteAddress: '127.0.0.1', headers: { 'x-forwarded-for': '203.0.113.7' } });
+    expect(r.json()).toEqual({ status: 'ok' });
+  });
+
   it('GET /api/v1/admin/system gives admins storageDriver/db/storage', async () => {
     const admin = await loginAs(app, 'admin1');
     const r = await call(app, admin, 'GET', '/api/v1/admin/system');

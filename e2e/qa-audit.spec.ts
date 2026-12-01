@@ -22,7 +22,7 @@ test('QA-UI-XSS-01 NCR description do QC nhập không được thực thi scrip
   const payload = `<img src=x onerror="window.__xss=(window.__xss||0)+1">XSS-${id}`;
   const r = await qc.post('/api/v1/sync/push', {
     data: { mutations: [{ mutationId: randomUUID(), collection: 'ncrs', id, op: 'upsert', baseVersion: 0,
-      data: { id, status: 'open', createdBy: 'qc1', poId: 'PO-48150', severity: 'minor', desc: payload, checkpointLabel: payload } }] },
+      data: { id, status: 'open', createdBy: 'qc1', inspId: 'INS-006', poId: 'PO-48150', severity: 'minor', desc: payload, checkpointLabel: payload } }] },
   });
   expect((await r.json()).results[0].status).toBe('applied');
 

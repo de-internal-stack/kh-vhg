@@ -48,8 +48,9 @@ function serviceWorker(): Plugin {
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [serviceWorker()],
-  // Hidden source maps: no sourceMappingURL in bundles; .map files are removed from the production image.
-  build: { target: 'es2020', sourcemap: 'hidden', chunkSizeWarningLimit: 800 },
+  // No source maps in the build (pentest PT-10): production is also deployed by copying dist/ by hand, and the
+  // .map files (full TypeScript sources) ended up publicly downloadable. Debug with `vite build --sourcemap`.
+  build: { target: 'es2020', sourcemap: false, chunkSizeWarningLimit: 800 },
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000', '/files': 'http://localhost:3000' },

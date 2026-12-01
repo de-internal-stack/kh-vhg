@@ -297,7 +297,7 @@ describe('attachments', () => {
     const id = 'aaaaaaaa-0000-4000-8000-000000000001'; // photo of INS-DIR-96-TODAY (qc1), invisible to qc3
     const url = `/files/${id}/full`;
     const r = await push(qc3, [{ mutationId: mid(), collection: 'ncrs', id: 'NCR-T-STEAL', op: 'upsert', baseVersion: 0,
-      data: { id: 'NCR-T-STEAL', status: 'open', poId: 'PO-48201', createdBy: 'qc3', severity: 'minor', photos: [{ url }] } }]);
+      data: { id: 'NCR-T-STEAL', status: 'open', poId: 'PO-48201', inspId: 'INS-004', createdBy: 'qc3', severity: 'minor', photos: [{ url }] } }]);
     expect(r.json().results[0]).toMatchObject({ status: 'rejected', code: 'forbidden' });
     expect((await call(app, qc3, 'GET', url)).statusCode).toBe(404);
     // Defence in depth: even an NCR already holding the reference (e.g. written before the fix) only
@@ -307,7 +307,7 @@ describe('attachments', () => {
     expect((await call(app, qc3, 'GET', url)).statusCode).toBe(404);
     // Own photos and not-yet-uploaded photos (offline: record first, upload later) stay allowed.
     const ok = await push(qc3, [{ mutationId: mid(), collection: 'ncrs', id: 'NCR-T-OWN', op: 'upsert', baseVersion: 0,
-      data: { id: 'NCR-T-OWN', status: 'open', poId: 'PO-48201', createdBy: 'qc3', severity: 'minor', photos: [{ url: '/files/bbbbbbbb-0000-4000-8000-000000000009/full' }] } }]);
+      data: { id: 'NCR-T-OWN', status: 'open', poId: 'PO-48201', inspId: 'INS-004', createdBy: 'qc3', severity: 'minor', photos: [{ url: '/files/bbbbbbbb-0000-4000-8000-000000000009/full' }] } }]);
     expect(ok.json().results[0].status).toBe('applied');
   });
 });
@@ -315,12 +315,12 @@ describe('attachments', () => {
 describe('QA BUG-03: deleted records stay deleted', () => {
   it('a QC cannot re-create an NCR that Lead deleted, even with the current version', async () => {
     let r = await push(qc1, [{ mutationId: mid(), collection: 'ncrs', id: 'NCR-T-DEL', op: 'upsert', baseVersion: 0,
-      data: { id: 'NCR-T-DEL', status: 'open', poId: 'PO-48150', createdBy: 'qc1', severity: 'major' } }]);
+      data: { id: 'NCR-T-DEL', status: 'open', poId: 'PO-48150', inspId: 'INS-006', createdBy: 'qc1', severity: 'major' } }]);
     expect(r.json().results[0].status).toBe('applied');
     r = await push(lead, [{ mutationId: mid(), collection: 'ncrs', id: 'NCR-T-DEL', op: 'delete', baseVersion: r.json().results[0].version }]);
     const v = r.json().results[0].version;
     r = await push(qc1, [{ mutationId: mid(), collection: 'ncrs', id: 'NCR-T-DEL', op: 'upsert', baseVersion: v,
-      data: { id: 'NCR-T-DEL', status: 'open', poId: 'PO-48150', createdBy: 'qc1', severity: 'major', desc: 'again' } }]);
+      data: { id: 'NCR-T-DEL', status: 'open', poId: 'PO-48150', inspId: 'INS-006', createdBy: 'qc1', severity: 'major', desc: 'again' } }]);
     expect(r.json().results[0]).toMatchObject({ status: 'rejected', code: 'forbidden' });
     expect((await pullAll(app, lead)).records.get('ncrs:NCR-T-DEL')!.data).toBeNull();
   });

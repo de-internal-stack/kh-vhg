@@ -19,6 +19,11 @@ async function main() {
     }
   }
   const app = await buildApp(cfg, storage);
+  // Pentest PT-02: production without mandatory admin 2FA is a misconfiguration — say so loudly at every start.
+  if (cfg.NODE_ENV === 'production' && (!cfg.MFA_KEY || !cfg.MFA_REQUIRED_ROLES.includes('admin'))) {
+    app.log.warn({ securityConfig: { mfaKeySet: !!cfg.MFA_KEY, mfaRequiredRoles: cfg.MFA_REQUIRED_ROLES } },
+      'SECURITY: two-factor authentication is not enforced for admin — set MFA_KEY and MFA_REQUIRED_ROLES=admin,lead (docs/security/pentest PT-02)');
+  }
   const close = async () => {
     await app.close();
     await prisma.$disconnect();

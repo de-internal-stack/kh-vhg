@@ -130,6 +130,14 @@ export const HANDLER_ALLOWLIST: ReadonlySet<string> = new Set([
   'toggleTheme', 'updateNCRStatus', 'vhgLogout', 'vhgOpenSync', 'viewPhoto', 'wwAllPass', 'wwCrit', 'wwPhotos',
 ]);
 
+/**
+ * Pentest PT-01: events that fire WITHOUT a user gesture — `<details open ontoggle>`, `<input autofocus onfocus>`,
+ * blur on re-render — could turn injected markup into a click-less action. They may only call these
+ * side-effect-free UI helpers (test/inline-handlers.test.ts checks the UI sources stay within this list).
+ */
+export const PASSIVE_EVENTS: ReadonlySet<string> = new Set(['toggle', 'focus', 'blur']);
+export const PASSIVE_ALLOWLIST: ReadonlySet<string> = new Set(['rememberOpen', 'poPick', 'hideSoon', 'doSearch', 'closeSearchSoon']);
+
 /** Never callable from markup, whatever the runtime reports about them. */
 const DENY_GLOBALS = new Set(['eval', 'Function', 'setTimeout', 'setInterval', 'queueMicrotask', 'requestAnimationFrame', 'fetch', 'open', 'XMLHttpRequest',
   'importScripts', 'postMessage', 'alert', 'confirm', 'prompt', 'print', 'close', 'stop', 'execScript', 'location', 'document', 'navigator', 'localStorage', 'sessionStorage', 'indexedDB', 'caches']);
@@ -145,7 +153,11 @@ function read(base: unknown, path: string[]): unknown {
 }
 
 export function runHandler(calls: Call[], el: Element, ev: Event, win: Record<string, unknown> = window as unknown as Record<string, unknown>) {
+  const passive = PASSIVE_EVENTS.has(ev.type);
   for (const c of calls) {
+    if (passive && c.root === 'window' && !PASSIVE_ALLOWLIST.has(c.path[c.path.length - 1])) {
+      throw new Error(`only passive UI helpers may run on "${ev.type}": ${c.path.join('.')}`);
+    }
     const args = c.args.map((a) => (a.k === 'lit' ? a.v : read(a.root === 'this' ? el : ev, a.path)));
     const base = c.root === 'window' ? win : c.root === 'this' ? el : ev;
     const recv = read(base, c.path.slice(0, -1));
