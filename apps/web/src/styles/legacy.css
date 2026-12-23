@@ -1590,3 +1590,5 @@ td.po-types .t-col,td.po-types .type-chip{margin:2px 4px 2px 0}
 .phl-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .phl-fields .form-textarea{min-height:104px;resize:vertical}
 @media(max-width:900px){.phl-st{grid-template-columns:1fr}.phl-fields{grid-template-columns:1fr}}
+
+.modal-footer .btn{white-space:nowrap}

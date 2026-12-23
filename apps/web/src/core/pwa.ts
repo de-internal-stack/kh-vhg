@@ -13,7 +13,19 @@ export function registerSW(flush: () => Promise<void>) {
   installImageFallback();
   if (!('serviceWorker' in navigator) || import.meta.env.DEV) return;
   // Free ngrok tunnels answer the SW script fetch with an HTML interstitial → noisy MIME error; skip there.
-  if (/\.ngrok(-free)?\.(app|dev|io)$/.test(location.hostname)) return;
+  if (/\.ngrok(-free)?\.(app|dev|io)$/.test(location.hostname)) {
+    // A worker installed here earlier would keep serving a stale app forever (no register → no update check):
+    // remove it, then reload once so this tab runs the current build.
+    navigator.serviceWorker.getRegistrations().then(async (rs) => {
+      if (!rs.length) return;
+      await Promise.all(rs.map((r) => r.unregister()));
+      if (navigator.serviceWorker.controller && !sessionStorage.getItem('vhg-sw-gone')) {
+        sessionStorage.setItem('vhg-sw-gone', '1');
+        location.reload();
+      }
+    }).catch(() => {});
+    return;
+  }
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((reg) => {
     const offer = (w: ServiceWorker) => showUpdateBanner(async () => {
       await flush();
