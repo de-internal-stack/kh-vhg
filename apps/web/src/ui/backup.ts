@@ -42,7 +42,9 @@ export async function importBackup(db: UserDB, file: File) {
   await db.transaction('rw', db.records, db.outbox, db.attachments, async () => {
     for (const a of j.attachments as (AttRow & { blob: string | null; thumb: string })[]) {
       if (await db.attachments.get(a.id)) continue;
-      await db.attachments.put({ ...a, blob: a.blob ? b64ToBlob(a.blob, a.mime) : null, thumb: b64ToBlob(a.thumb, 'image/jpeg'), status: 'pending_upload', nextAttemptAt: 0 });
+      // Pentest PT-17: a backup file is untrusted input — photos come back only as image types.
+      const mime = ['image/jpeg', 'image/png', 'image/webp'].includes(String(a.mime)) ? a.mime : 'image/jpeg';
+      await db.attachments.put({ ...a, mime, blob: a.blob ? b64ToBlob(a.blob, mime) : null, thumb: b64ToBlob(a.thumb, 'image/jpeg'), status: 'pending_upload', nextAttemptAt: 0 });
       nAtt++;
     }
     for (const r of j.records as RecordRow[]) {

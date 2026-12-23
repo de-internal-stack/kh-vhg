@@ -851,9 +851,15 @@ function showInspDetail(id){
   `);
 }
 
+// Pentest PT-01/PT-09: approval only for an approver, only for a submitted form, never one's own inspection.
+function approveGuard(ins){
+  if(!ins || !can('approve') || ins.status!=='submitted') return false;
+  if(ins.assignedTo===ME.id && ME.role!=='admin'){ toast('Không được tự duyệt phiếu do chính mình kiểm tra','error'); return false; }
+  return true;
+}
 function quickApprove(id){
   const ins = DB.inspections.find(i=>i.id===id);
-  if(!ins) return;
+  if(!approveGuard(ins)) return;
   const hasNCR = DB.ncrs.some(n=>n.inspId===id&&n.status!=='closed');
   if(hasNCR){
     openModal(`<div class="modal-title">⚠️ NCR chưa đóng</div>
@@ -872,7 +878,7 @@ function quickApprove(id){
 
 function approveException(id){
   const ins = DB.inspections.find(i=>i.id===id);
-  if(!ins) return;
+  if(!approveGuard(ins)) return;
   ins.status='approved'; ins.approvedAt=new Date().toISOString();
   saveDB(); closeModal(); closePanel(); toast('Đã duyệt ngoại lệ','success'); renderSidebar();
   if(CURRENT_PAGE==='review') renderReview();
@@ -1008,7 +1014,7 @@ function renderStaff(){
   const num=(lbl,v,c)=>`<td class="st-n" data-label="${lbl}"><span class="${v?'':'st-z'}" style="${v&&c?`color:${c};font-weight:600`:''}">${v}</span></td>`;
   const ot=r=>{if(r.onTime<0)return `<span style="color:var(--muted)">—</span>`;const c=r.onTime<70?'var(--fail)':r.onTime<90?'var(--warn)':'var(--pass)';
     return `<span class="st-ot"><span class="progress-bar"><span class="progress-fill" style="width:${esc(r.onTime)}%;background:${c}"></span></span><b style="color:${c}">${esc(r.onTime)}%</b></span>`;};
-  const rowHtml=r=>{const u=r.u;const org=u.org&&!/outsourc|qc lead/i.test(u.org)&&u.org!==roleLabel(u.role)?` · ${u.org}`:'';
+  const rowHtml=r=>{const u=r.u;const org=u.org&&!/outsourc|qc lead/i.test(u.org)&&u.org!==roleLabel(u.role)?` · ${esc(u.org)}`:'';
     return `<tr data-uid="${esc(u.id)}">
       <td><span style="display:flex;align-items:center;gap:10px;min-width:0">${avatarHtml(u.id,32)}<span style="min-width:0"><span style="display:block;font-weight:600">${esc(u.name)}</span><span style="display:block;font-size:12px;color:var(--muted);font-weight:400">${roleLabel(u.role)}${org}${/outsourc/i.test(u.org||'')?'<span class="badge st-tag-out">Outsource</span>':''}</span></span></span></td>
       ${num('Đang làm',r.active)}${num('Quá hạn',r.overdue,'var(--fail)')}${num('Chờ duyệt',r.submitted,'var(--warn)')}${num('Đã duyệt',r.done,'var(--pass)')}${num('Trả lại',r.rejected,'var(--fail)')}
@@ -1140,7 +1146,7 @@ function renderInspForm(id){
   document.getElementById('header-actions').innerHTML = `<span style="font-size:13px;color:var(--muted)"><strong style="color:var(--text)">${answered}/${total}</strong> đã đánh giá</span>`;
 
   const items = ins.checklistItems.map((item,idx)=>`
-    <div class="check-card ${item.result?item.result+'-state':''} ${item.result==='pass'||item.result==='na'?'cc-done':''}" id="cc-${idx}" onclick="ccReopen(this)">
+    <div class="check-card ${resCls(item.result)?resCls(item.result)+'-state':''} ${item.result==='pass'||item.result==='na'?'cc-done':''}" id="cc-${idx}" onclick="ccReopen(this)">
       <div class="check-label">${idx+1}. ${esc(item.label)}<span class="cc-sum">${item.value?esc(String(item.value))+' · ':''}<b class="${esc(item.result)}">${item.result==='pass'?'✓ Đạt':item.result==='na'?'N/A':''}</b></span></div>
       ${item.spec?`<div style="font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.4">📐 ${esc(item.spec)}</div>`:''}
       ${item.type==='number'?`<div style="margin-bottom:8px;display:flex;align-items:center;gap:8px">
@@ -1226,7 +1232,7 @@ function submitInsp(id){
       <div class="form-group"><label class="form-label" for="inc-reason">Lý do nộp khi chưa đủ *</label>
         <textarea class="form-textarea" id="inc-reason" rows="2" placeholder="VD: xưởng chưa có hàng mẫu cho mục 5, sẽ bổ sung khi có"></textarea></div>
       <div class="modal-footer">
-        <button class="btn btn-outline" onclick="jumpToMissing('${esc(id)}')">→ Tới mục còn thiếu</button>
+        <button class="btn btn-outline" onclick="jumpToMissing('${esc(id)}')">Điền tiếp</button>
         <button class="btn btn-primary" onclick="submitIncomplete('${esc(id)}')">Nộp kèm lý do</button>
       </div>`);
     return;
@@ -1863,6 +1869,8 @@ function typeChipText(key){ const t=TYPES[key]||{}; return t.name||key; }
 
 // ═══════════════ PHOTOS · REASSIGN · FOLLOW · NOTIFY · PHOTO LOG · SHIP BLOCK ═══════════════
 function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// Pentest PT-01: check results end up in class="" — only the values the UI itself produces get through.
+function resCls(v){ return ['pass','fail','na','pending'].includes(v)?v:''; }
 // ── Helpers called from on*="" attributes. Inline handlers must stay plain calls like fn('a',1,this.value)
 //    so they run under a CSP without 'unsafe-inline' (interpreted by src/core/inline-handlers.ts).
 function hideSoon(id){ setTimeout(()=>{const l=document.getElementById(id);l&&(l.hidden=true)},180); }
@@ -1987,7 +1995,7 @@ function logHist(ins,action,extra={}){ ins.history=ins.history||[]; ins.history.
 function historyHtml(ins){
   const h=ins.history||[]; if(!h.length) return '';
   const lbl={assign:'Giao việc',reassign:'Giao lại',submit:'Nộp phiếu',approve:'Duyệt',reject:'Trả lại'};
-  return `<div class="section-title" style="margin-top:18px">Lịch sử</div><div class="tl">${h.slice().reverse().map(e=>`<div class="tl-ev"><b>${lbl[e.action]||e.action}</b> · ${esc(getUser(e.by).name)} · ${fmtDate(e.at)} ${new Date(e.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
+  return `<div class="section-title" style="margin-top:18px">Lịch sử</div><div class="tl">${h.slice().reverse().map(e=>`<div class="tl-ev"><b>${esc(lbl[e.action]||e.action)}</b> · ${esc(getUser(e.by).name)} · ${fmtDate(e.at)} ${new Date(e.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}
     ${e.from?`<div class="tl-sub">${esc(getUser(e.from).name)} → ${esc(getUser(e.to).name)}</div>`:e.to?`<div class="tl-sub">→ ${esc(getUser(e.to).name)}</div>`:''}
     ${e.reason?`<div class="tl-sub">Lý do: ${esc(e.reason)}</div>`:''}</div>`).join('')}</div>`;
 }
@@ -1995,7 +2003,8 @@ function folTarget(kind,id){ return kind==='ncr'?DB.ncrs.find(x=>x.id===id):gi(i
 function followersHtml(kind,id,list){
   list=list||[];
   const me=list.includes(ME.id);
-  const opts=USERS.filter(u=>!list.includes(u.id)).map(u=>`<option value="${esc(u.id)}">${esc(u.name)} (${roleLabel(u.role)})</option>`).join('');
+  // Pentest PT-07: only Lead/Admin add other people (it grants them read access); others may follow themselves.
+  const opts=USERS.filter(u=>!list.includes(u.id)&&(can('assign')||u.id===ME.id)).map(u=>`<option value="${esc(u.id)}">${esc(u.name)} (${roleLabel(u.role)})</option>`).join('');
   const names=list.map(uid=>getUser(uid).name).join(', ');
   return `<div class="fol-box">
     <span class="fol-l">Người theo dõi</span>
@@ -2322,7 +2331,7 @@ window.showPODetail=function(poId){
   const chev='<svg class="ml-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
   const mSum=`<div class="pd-m"><div class="pd-prod">${esc(po.product)}</div><div class="pd-meta">${esc(po.factory)} · ${esc(po.buyer)}</div><div class="pd-etd ${dl<7?'bad':''}">ETD ${fmtDate(po.etd)} · ${dl<0?`quá hạn ${-dl} ngày`:dLeft(dl)}</div></div>`;
   const mLines=`<div class="pd-m pd-card">${L.map(l=>`<div class="pd-l"><div class="pd-lt"><b>${esc(l.code)}</b><span>${(+l.qty).toLocaleString('vi-VN')} ${esc(l.unit||'')}</span></div><div class="pd-ln">${esc(l.name)}</div>${(l.attrs||[]).length?`<div class="pd-la">${l.attrs.map(a=>`<span><i>${esc(a.label)}:</i> ${esc(a.value)}</span>`).join('')}</div>`:''}</div>`).join('')||'<div class="pd-l pd-e">Chưa có PO line</div>'}</div>`;
-  const mHist=`<div class="pd-m pd-card">${insps.map(ins=>{const pc=passCount(ins.checklistItems),canRA=lead&&['pending','draft'].includes(ins.status);return `<button type="button" class="ml-row" onclick="showInspDetail('${esc(ins.id)}')"><span class="ml-lead t-col" style="${typeVar(ins.type)}">${esc((typeInfo(ins.type).name||"?").trim().charAt(0).toUpperCase())}</span><span class="ml-body"><span class="ml-t"><span class="ml-tt">${esc(ins.id)}</span><span class="ml-pill t-${TN[ins.status]||'neutral'}">${SL[ins.status]||ins.status}</span></span><span class="ml-meta">${esc(getUser(ins.assignedTo).name)} · Hạn ${fmtDate(ins.dueDate)}${pc.total?` · ${esc(pc.pass)}/${esc(pc.total)}`:''}</span></span><span class="ml-trail">${canRA?`<span class="pd-ra" role="button" onclick="event.stopPropagation();openReassign('${esc(ins.id)}')">⇄ Giao lại</span>`:''}${chev}</span></button>`;}).join('')||'<div class="pd-l pd-e">Chưa có phiếu</div>'}</div>`;
+  const mHist=`<div class="pd-m pd-card">${insps.map(ins=>{const pc=passCount(ins.checklistItems),canRA=lead&&['pending','draft'].includes(ins.status);return `<button type="button" class="ml-row" onclick="showInspDetail('${esc(ins.id)}')"><span class="ml-lead t-col" style="${typeVar(ins.type)}">${esc((typeInfo(ins.type).name||"?").trim().charAt(0).toUpperCase())}</span><span class="ml-body"><span class="ml-t"><span class="ml-tt">${esc(ins.id)}</span><span class="ml-pill t-${TN[ins.status]||'neutral'}">${esc(SL[ins.status]||ins.status)}</span></span><span class="ml-meta">${esc(getUser(ins.assignedTo).name)} · Hạn ${fmtDate(ins.dueDate)}${pc.total?` · ${esc(pc.pass)}/${esc(pc.total)}`:''}</span></span><span class="ml-trail">${canRA?`<span class="pd-ra" role="button" onclick="event.stopPropagation();openReassign('${esc(ins.id)}')">⇄ Giao lại</span>`:''}${chev}</span></button>`;}).join('')||'<div class="pd-l pd-e">Chưa có phiếu</div>'}</div>`;
   const hasCF=(po.customFields||[]).length>0;
   openPanel(po.id,`${ship}${hasCF?'':mSum}
     ${hasCF?poCustomFields(po,dl):`    <div class="pd-d" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">
@@ -2490,7 +2499,7 @@ function txt(id,p,v,ro,ph=''){
 }
 function ppf(id,p,v,ro,type){
   const L=RES_L[type]||RES_L.PLY;
-  if(ro) return `<span class="df-res ${v||'none'}">${L[v]||'—'}</span>`;
+  if(ro) return `<span class="df-res ${resCls(v)||'none'}">${esc(resCls(v)&&L[v]||'—')}</span>`;
   return `<div class="ppf">${(RES[type]||RES.PLY).map(o=>`<button type="button" class="ppf-b ${o} ${v===o?'on':''}" onclick="dfSet('${id}','${p}','${v===o?'':o}',1)">${L[o]}</button>`).join('')}</div>`;
 }
 function phBlock(id,p,arr,ro,label='📷 Ảnh'){
@@ -2509,7 +2518,7 @@ function itemCard(ins,k,ro,o={}){
   if(it.kind==='num'||it.kind==='text') val=inp(id,p+'.value',it.value,ro,{w:'170px',ph:'Kết quả đo'});
   else if(it.kind==='sel') val=sel(id,p+'.value',it.value,it.vals||ADH,ro,0);
   else if(it.kind==='lab') val=['L','a','b'].map(c=>`<span class="df-lab">${c}* ${inp(id,p+'.lab.'+c,(it.lab||{})[c],ro,{w:'64px'})}</span>`).join('');
-  return `<div class="df-item ${it.result?'st-'+it.result:''}">
+  return `<div class="df-item ${resCls(it.result)?'st-'+resCls(it.result):''}">
     <div class="df-item-h"><div class="df-item-t"><b>${o.no||k+1}. ${esc(o.label||it.label)}</b>${ro?(it.spec?`<div class="df-spec">${esc(it.spec)}</div>`:''):(it.spec!=null&&it.spec!==''||it.kind?etxt(id,p+'.spec',it.spec,false,'df-spec'):'')}</div>
       <div class="df-item-r">${val}${ppf(id,p+'.result',it.result,ro,ins.type)}</div></div>
     ${it.result==='fail'?(ro?(it.failDesc||it.severity?`<div class="df-fail ro"><b>${sevName[it.severity]||''}</b> ${esc(it.failDesc||'')}</div>`:''):`<div class="df-fail">${sevSel(id,p,it.severity)}${inp(id,p+'.failDesc',it.failDesc,false,{ph:'Mô tả lỗi'})}<button type="button" class="btn btn-warn btn-sm" onclick="createNCRFromItem('${id}',${k})">+ Tạo NCR</button></div>`):''}
@@ -3224,6 +3233,9 @@ window.dfGo=function(k){DF_PG[CURRENT_INSP]=k;dfPager();dfAutoH();const r=docume
 {const _h=hoistMode;hoistMode=function(){_h();dfPager();};}
 // BUG-19: nhảy tới tiêu chí đầu tiên chưa đánh giá (mở đúng trang "Mục x/N" rồi cuộn tới, tô sáng).
 function dfMissingEl(ins){
+  // Phiếu theo mẫu: nhóm nút chấm (Pass/Fail…) đầu tiên chưa chọn — chắc chắn hơn dò theo tên tiêu chí.
+  const root=document.getElementById('df-root');
+  if(root){ const g=[...root.querySelectorAll('.ppf')].find(x=>!x.querySelector('.ppf-b.on')); if(g) return g.closest('.df-item,.check-card,tr,.df-row')||g; }
   const it=(ins.checklistItems||[]).find(i=>!i.result); if(!it) return null;
   const key=String(it.label||'').split(/\s*[·\/(]\s*/)[0].trim().slice(0,40).toLowerCase();
   const scope=document.getElementById('df-root')||document.getElementById('page-content')||document.body;

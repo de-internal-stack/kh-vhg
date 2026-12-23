@@ -63,11 +63,7 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
       throw fail();
     }
     if (!(await verifyPassword(body.data.password, user.passwordHash))) {
-      // Atomic increment: parallel guesses cannot all read the same counter.
-      const { failedLogins: failed } = await prisma.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
-      const lockMs = lockDurationMs(failed);
-      if (lockMs) await prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() + lockMs) } });
-      await audit({ userId: user.id, action: lockMs ? 'auth.account_locked' : 'auth.login_failed', detail: { failed, ...(lockMs ? { lockMinutes: lockMs / 60_000 } : {}) }, ip: req.ip });
+      await recordFailure(user, 'auth.login_failed', req.ip);
       throw fail();
     }
     // Two-factor: the password alone never yields a session for an enrolled account.
@@ -95,16 +91,31 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
       ch.attempts++;
       if (ch.attempts < MAX_MFA_ATTEMPTS) putBack(b.data.mfaToken, ch);
       // wrong codes count towards the account lockout as well
-      const { failedLogins: failed } = await prisma.user.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
-      const lockMs = lockDurationMs(failed);
-      if (lockMs) await prisma.user.update({ where: { id: user.id }, data: { lockedUntil: new Date(Date.now() + lockMs) } });
-      await audit({ userId: user.id, action: lockMs ? 'auth.account_locked' : 'auth.mfa_failed', detail: { failed }, ip: req.ip });
+      await recordFailure(user, 'auth.mfa_failed', req.ip);
       throw new ApiError(401, 'mfa_invalid', 'Mã xác thực không đúng');
     }
     await prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
     await audit({ userId: user.id, action: 'auth.mfa_ok', detail: { method: ok }, ip: req.ip });
     return finishLogin(req, reply, user.id);
   });
+
+  /**
+   * Count a failed credential check (password, 2FA code, current password on change). Returns true when
+   * the account is now locked. Pentest PT-04: once a lock has expired the counter starts from zero again,
+   * so a single wrong guess every 15 minutes can no longer keep an account locked forever.
+   */
+  async function recordFailure(u: { id: string; lockedUntil: Date | null }, action: string, ip: string): Promise<boolean> {
+    if (u.lockedUntil && u.lockedUntil <= new Date()) {
+      // Compare-and-set on the old lock: parallel requests reset it once.
+      await prisma.user.updateMany({ where: { id: u.id, lockedUntil: u.lockedUntil }, data: { failedLogins: 0, lockedUntil: null } });
+    }
+    // Atomic increment: parallel guesses cannot all read the same counter.
+    const { failedLogins: failed } = await prisma.user.update({ where: { id: u.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+    const lockMs = lockDurationMs(failed);
+    if (lockMs) await prisma.user.update({ where: { id: u.id }, data: { lockedUntil: new Date(Date.now() + lockMs) } });
+    await audit({ userId: u.id, action: lockMs ? 'auth.account_locked' : action, detail: { failed, ...(lockMs ? { lockMinutes: lockMs / 60_000 } : {}) }, ip });
+    return lockMs > 0;
+  }
 
   async function finishLogin(req: FastifyRequest, reply: FastifyReply, userId: string) {
     const user = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
@@ -206,8 +217,18 @@ export async function authRoutes(app: FastifyInstance, cfg: Config) {
     const policy = passwordPolicyError(body.data.next, u.username);
     if (policy) throw badRequest(policy);
     const row = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
-    if (!(await verifyPassword(body.data.current, row.passwordHash))) throw new ApiError(400, 'invalid_credentials', 'Mật khẩu hiện tại không đúng');
-    await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(body.data.next) } });
+    if (row.lockedUntil && row.lockedUntil > new Date()) throw new ApiError(400, 'invalid_credentials', 'Mật khẩu hiện tại không đúng');
+    if (!(await verifyPassword(body.data.current, row.passwordHash))) {
+      // Pentest PT-13: guessing the current password with a stolen session counts towards the lockout;
+      // once locked, every session (including the stolen one) is signed out.
+      if (await recordFailure(row, 'auth.password_change_failed', req.ip)) {
+        await revokeAllSessions(u.id);
+        clearSessionCookie(reply, cfg.COOKIE_SECURE);
+        throw new ApiError(401, 'unauthorized', 'Nhập sai mật khẩu quá nhiều lần — bạn đã bị đăng xuất');
+      }
+      throw new ApiError(400, 'invalid_credentials', 'Mật khẩu hiện tại không đúng');
+    }
+    await prisma.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(body.data.next), failedLogins: 0, lockedUntil: null } });
     await revokeAllSessions(u.id);
     const { token, expiresAt } = await createSession(u.id, cfg.SESSION_DAYS, req.headers['user-agent']);
     setSessionCookie(reply, token, expiresAt, cfg.COOKIE_SECURE);

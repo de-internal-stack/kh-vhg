@@ -29,3 +29,18 @@ export async function canViewEntity(user: AuthUser, entityType: string, entityId
 export function canUploadRole(user: AuthUser) {
   return user.role !== 'mer';
 }
+
+/**
+ * Pentest PT-14: uploading needs the right to put the photo INTO the record, not just to see it.
+ * Mirrors sync/rules.ts: inspections and container loads → the assigned QC (or Lead/Admin);
+ * NCRs → any QC who can see the NCR (they may add photos to it); CAPAs → Lead/Admin.
+ */
+export async function canUploadTo(user: AuthUser, entityType: string, entityId: string): Promise<boolean> {
+  if (user.role === 'admin' || user.role === 'lead') return true;
+  if (user.role !== 'qc') return false;
+  if (entityType === 'ncrs') return true; // visibility already checked by canViewEntity
+  const table = entityType === 'inspections' ? 'inspections' : entityType === 'loads' ? 'container_loads' : null;
+  if (!table) return false;
+  const rows = await prisma.$queryRawUnsafe<{ ok: boolean }[]>(`SELECT (assigned_to = $1) AS ok FROM "${table}" WHERE id = $2`, user.id, entityId);
+  return !!rows[0]?.ok;
+}

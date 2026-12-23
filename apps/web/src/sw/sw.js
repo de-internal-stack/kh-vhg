@@ -96,7 +96,12 @@ async function localBlob(id, variant) {
 
 async function serveFile(req, id, variant) {
   const blob = await localBlob(id, variant);
-  if (blob) return new Response(blob, { headers: { 'Content-Type': blob.type || 'image/jpeg', 'Cache-Control': 'no-store' } });
+  // Pentest PT-17: a device-local blob is served as an image only, never as a document that could run script.
+  const IMAGE = ['image/jpeg', 'image/png', 'image/webp'];
+  if (blob) return new Response(blob, { headers: {
+    'Content-Type': IMAGE.includes(blob.type) ? blob.type : 'image/jpeg', 'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
+  } });
   const cache = await caches.open(FILES);
   const hit = await cache.match(req.url);
   if (hit) return hit;

@@ -114,8 +114,11 @@ export async function buildApp(cfg: Config, storage: ObjectStorage): Promise<Fas
     const st = await storage.ping();
     const ok = db && st;
     reply.code(ok ? 200 : 503);
-    // Infrastructure details only for the in-container healthcheck (raw socket, not X-Forwarded-For) or outside production.
-    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+    // Infrastructure details only for the in-container healthcheck or outside production. Pentest PT-11: behind a
+    // reverse proxy on the same host every request arrives on loopback, so the client address resolved through
+    // the trusted proxy (req.ip) must be loopback as well — not just the socket.
+    const LOOPBACK = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+    const local = LOOPBACK.includes(req.socket.remoteAddress ?? '') && LOOPBACK.includes(req.ip);
     if (cfg.NODE_ENV === 'production' && !local) return { status: ok ? 'ok' : 'degraded' };
     return { status: ok ? 'ok' : 'degraded', db, storage: st, storageDriver: storage.driver, time: new Date().toISOString() };
   });

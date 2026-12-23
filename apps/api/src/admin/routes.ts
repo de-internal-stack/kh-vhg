@@ -50,7 +50,8 @@ const poSchema = z.object({
   })).max(500),
   /** Every custom field from the PO source, in source order. Omitted = keep current. */
   customFields: z.array(attrSchema.extend({ details: z.array(attrSchema).max(60).optional() })).max(200).optional(),
-  sourceUrl: z.string().url().max(500).nullable().optional(),
+  // Pentest O-7: only https links (zod .url() alone accepts javascript:, data:, …).
+  sourceUrl: z.string().url().max(500).refine((u) => /^https:\/\//i.test(u), 'Đường dẫn nguồn phải bắt đầu bằng https://').nullable().optional(),
 });
 
 export async function upsertPurchaseOrder(tx: Tx, id: string, po: z.infer<typeof poSchema>) {

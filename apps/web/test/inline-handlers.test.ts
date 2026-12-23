@@ -43,6 +43,19 @@ describe('inline handler interpreter (CSP without unsafe-inline)', () => {
     expect(() => runHandler(parseHandler("this.insertAdjacentHTML('beforeend','<b>')"), el, ev, win)).toThrow(/not allowed/);
   });
 
+  it('pentest PT-01: gesture-less events (toggle/focus/blur) only run passive UI helpers — no click-less approval', () => {
+    const seen: string[] = [];
+    const win = { approveException: () => seen.push('approve'), quickApprove: () => seen.push('quick'), rememberOpen: () => seen.push('remember') } as unknown as Record<string, unknown>;
+    const el = document.createElement('details');
+    for (const type of ['toggle', 'focus', 'blur']) {
+      expect(() => runHandler(parseHandler("approveException('INS-001')"), el, new Event(type), win), type).toThrow(/passive/);
+      expect(() => runHandler(parseHandler("quickApprove('INS-001')"), el, new Event(type), win), type).toThrow(/passive/);
+    }
+    runHandler(parseHandler("rememberOpen(this,'k')"), el, new Event('toggle'), win);
+    runHandler(parseHandler("approveException('INS-001')"), el, new Event('click'), win); // a real click still works
+    expect(seen).toEqual(['remember', 'approve']);
+  });
+
   it('renames on* attributes in markup before parsing (no CSP violation logged), values untouched', async () => {
     const { renameInlineHandlers } = await import('../src/core/inline-handlers');
     expect(renameInlineHandlers(`<b class="x" onclick="f('a')" onChange="g()">onclick=</b>`))
@@ -59,6 +72,23 @@ describe('inline handler interpreter (CSP without unsafe-inline)', () => {
         const calls = src.trim().replace(/;?\s*0$/, ''); // trailing runtime-built call, e.g. "event.stopPropagation();${del(j)}"
         if (!calls || calls === '0') continue;
         try { parseHandler(calls); } catch { bad.push(m[1].slice(0, 100)); }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('PASSIVE_ALLOWLIST covers the UI', () => {
+  it('every toggle/focus/blur handler in the UI calls only passive helpers', async () => {
+    const { PASSIVE_ALLOWLIST } = await import('../src/core/inline-handlers');
+    const bad: string[] = [];
+    for (const f of ['../public/legacy/app.js', '../index.html']) {
+      const src = readFileSync(resolve(__dirname, f), 'utf8');
+      for (const m of src.matchAll(/\bon(?:toggle|focus|blur)="([^"]*)"/g)) {
+        for (const part of m[1].split(';')) {
+          const fn = /^\s*([A-Za-z_$][\w$]*)\(/.exec(part)?.[1];
+          if (fn && !['event', 'this'].includes(fn) && !PASSIVE_ALLOWLIST.has(fn)) bad.push(`${f}: ${m[1]}`);
+        }
       }
     }
     expect(bad).toEqual([]);

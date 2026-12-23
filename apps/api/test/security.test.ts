@@ -92,8 +92,9 @@ describe('VULN-02 / VULN-04 — photo references', () => {
   it('rejects non-/files URLs in any record (javascript:, quote breakout)', async () => {
     const qc = await loginAs(app, 'qc2');
     for (const url of ["javascript:alert(1)", "/files/x')+alert(1)+('/full", '" onerror="alert(1)']) {
-      const r = await push(qc, { collection: 'ncrs', id: 'NCR-SEC-' + createHash('md5').update(url).digest('hex').slice(0, 6), op: 'upsert', baseVersion: 0, data: { createdBy: 'qc2', status: 'open', poId: 'PO-56191', desc: 'x', photos: [{ url }] } });
+      const r = await push(qc, { collection: 'ncrs', id: 'NCR-SEC-' + createHash('md5').update(url).digest('hex').slice(0, 6), op: 'upsert', baseVersion: 0, data: { createdBy: 'qc2', status: 'open', poId: 'PO-48153', inspId: 'INS-002', desc: 'x', photos: [{ url }] } });
       expect(r.status, url).toBe('rejected');
+      expect(r.message, url).toMatch(/ảnh/);
     }
   });
 
@@ -106,8 +107,9 @@ describe('VULN-02 / VULN-04 — photo references', () => {
     const attId = randomUUID();
     const up = await app.inject({ method: 'PUT', url: '/api/v1/attachments/' + attId, payload: mp.body, headers: { 'content-type': mp.contentType, cookie: qc1.cookie, 'x-requested-with': 'vhg-qc' } });
     expect(up.statusCode).toBe(201);
-    const n = await push(qc2, { collection: 'ncrs', id: 'NCR-SEC-STEAL', op: 'upsert', baseVersion: 0, data: { createdBy: 'qc2', status: 'open', poId: 'PO-56191', desc: 'x', photos: [{ url: `/files/${attId}/full` }] } });
+    const n = await push(qc2, { collection: 'ncrs', id: 'NCR-SEC-STEAL', op: 'upsert', baseVersion: 0, data: { createdBy: 'qc2', status: 'open', poId: 'PO-48153', inspId: 'INS-002', desc: 'x', photos: [{ url: `/files/${attId}/full` }] } });
     expect(n.status).toBe('rejected');
+    expect(n.message).toMatch(/ảnh/);
     expect((await call(app, qc2, 'GET', `/files/${attId}/full`)).statusCode).toBe(404);
   });
 });

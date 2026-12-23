@@ -25,6 +25,8 @@ const schema = z.object({
   S3_SECRET_KEY: z.string().optional(),
   S3_FORCE_PATH_STYLE: bool('true'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(25),
+  /** Per-user upload quota over a rolling 24 h window (pentest PT-14). */
+  UPLOAD_DAILY_MB: z.coerce.number().positive().default(2048),
   MAX_IMAGE_PIXELS: z.coerce.number().positive().default(50_000_000),
   THUMB_MAX_EDGE: z.coerce.number().int().positive().default(360),
   /**
