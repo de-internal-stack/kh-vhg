@@ -1,0 +1,46 @@
+{
+  "format": "vhg-template",
+  "formatVersion": 1,
+  "code": "VD-01",
+  "name": "Kiểm tra kích thước (ví dụ)",
+  "grp": "Ví dụ",
+  "doc_code": "VD-01",
+  "description": "Mẫu ví dụ để nhập từ file JSON",
+  "definition": {
+    "form": {
+      "schemaVersion": 1,
+      "components": [
+        { "id": "tt", "key": "thong_tin", "type": "section", "label": "Thông tin chung", "width": 12, "children": [
+          { "id": "sp", "key": "so_po", "type": "text", "label": "Số PO", "width": 6, "source": "po.code", "readonly": true },
+          { "id": "ngay", "key": "ngay", "type": "date", "label": "Ngày kiểm tra", "width": 6, "required": true }
+        ] },
+        { "id": "bd", "key": "bang_do", "type": "table", "label": "Bảng đo", "width": 12, "rowSource": "fixed", "allowAdd": false,
+          "columns": [
+            { "id": "vt", "key": "vi_tri", "type": "text", "label": "Vị trí", "readonly": true },
+            { "id": "ch", "key": "chuan", "type": "decimal", "label": "Chuẩn", "unit": "mm", "readonly": true },
+            { "id": "ds", "key": "dung_sai", "type": "decimal", "label": "Dung sai ±", "unit": "mm", "readonly": true },
+            { "id": "do", "key": "thuc_te", "type": "decimal", "label": "Thực tế", "unit": "mm", "required": true },
+            { "id": "kq", "key": "ket_qua", "type": "calc", "label": "Kết quả", "formula": "IF(ABS({row.do}-{row.ch})<={row.ds},\"PASS\",\"FAIL\")",
+              "options": [ { "value": "PASS", "label": "Đạt", "tone": "ok" }, { "value": "FAIL", "label": "Không đạt", "tone": "bad" } ] },
+            { "id": "anh", "key": "anh_loi", "type": "photo", "label": "Ảnh lỗi" }
+          ],
+          "fixedRows": [
+            { "id": "d1", "cells": { "vt": "Chiều dài", "ch": 600, "ds": 1 } },
+            { "id": "d2", "cells": { "vt": "Chiều rộng", "ch": 400, "ds": 0.5 } }
+          ] },
+        { "id": "kl", "key": "ket_luan", "type": "conclusion", "label": "Kết luận", "width": 12, "formula": "IF(COUNTIF({bd.kq},\"FAIL\")>0,\"FAIL\",\"PASS\")" }
+      ]
+    },
+    "rules": [
+      { "id": "r1", "name": "Không đạt thì cần ảnh và đề xuất NCR", "enabled": true, "table": "bd",
+        "when": { "op": "and", "items": [ { "left": { "kind": "row", "ref": "kq" }, "cmp": "eq", "right": { "kind": "const", "value": "FAIL" } } ] },
+        "then": [ { "type": "requirePhoto", "target": "bd.anh", "min": 1 }, { "type": "proposeNcr", "severity": "major", "title": "{row.vt} ngoài dung sai: {row.do}" } ],
+        "else": [] }
+    ],
+    "workflow": {
+      "levels": [ { "id": "l1", "name": "Lead QC duyệt", "approver": { "type": "role", "value": "lead" } } ],
+      "requireExceptionIfOpenNcr": true, "ncrMode": "suggest", "onApproved": []
+    }
+  },
+  "reports": []
+}

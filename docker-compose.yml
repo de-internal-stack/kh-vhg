@@ -1,0 +1,27 @@
+# Cần file .env.production (xem .env.production.example). Chạy: docker compose --env-file .env.production up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: vhg, POSTGRES_PASSWORD: "${DB_PASSWORD:?Đặt DB_PASSWORD}", POSTGRES_DB: vhg_qc }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U vhg -d vhg_qc"], interval: 5s, timeout: 3s, retries: 20 }
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: "postgres://vhg:${DB_PASSWORD}@db:5432/vhg_qc"
+      COOKIE_SECURE: "1"
+      TRUST_PROXY: "1"
+    volumes: [media:/data/media]
+    shm_size: 512m
+  # HTTPS bắt buộc: thiếu HTTPS thì trình duyệt không cho chạy offline.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    command: ["caddy", "reverse-proxy", "--from", "${DOMAIN:?Đặt DOMAIN}", "--to", "app:4000"]
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+volumes: { db: {}, media: {}, caddy: {} }

@@ -1,0 +1,1 @@
+{"name":"@vhg/api","version":"1.0.0","private":true,"type":"module","dependencies":{"@fastify/compress":"^9.4.2","@fastify/cookie":"^11.1.6","@fastify/helmet":"^13.2.1","@fastify/static":"^11.0.0","@vhg/shared":"^1.0.0","exceljs":"^4.4.0","fastify":"^5.12.10","pg":"^8.23.1","puppeteer-core":"^26.3.0"}}

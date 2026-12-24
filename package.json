@@ -1,0 +1,41 @@
+{
+  "name": "vhg-qc",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "db:start": "node scripts/dev-db.mjs start",
+    "db:stop": "node scripts/dev-db.mjs stop",
+    "migrate": "node apps/api/src/migrate.ts",
+    "seed": "node apps/api/src/seed.ts",
+    "api": "node apps/api/src/server.ts",
+    "web": "npm run dev -w @vhg/web",
+    "build": "npm run build -w @vhg/web",
+    "start": "node apps/api/src/server.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test packages/shared/test/*.test.ts",
+    "test:api": "node --test --test-concurrency=1 apps/api/test/*.test.ts",
+    "test:e2e": "node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
+    }
+  }
+}
