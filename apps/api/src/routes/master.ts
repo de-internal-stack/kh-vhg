@@ -3,19 +3,26 @@ import { one, pool, rows, tx, J } from '../db.ts';
 import { audit, bad, date, int, notFound, notify, oneOf, opt, router, scope, str, uuid, conflict, type User } from '../lib.ts';
 export async function loadPo(q: any, u: User, id: number) { const p: any[] = [id]; const s = scope(u, p); const po = await one(q, `select po.*, f.name factory, f.full_name factory_full from purchase_orders po join factories f on f.id=po.factory_id where po.id=$1 and ${s.po}`, p); if (!po) throw notFound('Không tìm thấy PO hoặc bạn không có quyền xem'); return po; }
 const SHIP = `(select count(*)::int from ncrs n where n.po_id=po.id and n.status<>'closed') open_ncrs, (select jsonb_build_object('reason',e.reason,'at',e.at,'by',u.name,'ncrs',e.open_ncrs) from ship_exceptions e join users u on u.id=e.by_user where e.po_id=po.id and e.revoked_at is null order by e.id desc limit 1) ship_exception`;
+/** Trạng thái theo dõi PO, dùng chung cho Tổng quan và danh sách PO. */
+const poState = (p: any) => { const c = p.counts ?? {}, n = Object.values(c).reduce((a: number, x: any) => a + x, 0); return p.open_ncrs ? 'issue' : c.returned ? 'returned' : c.submitted ? 'submitted' : !n ? 'none' : c.approved === n ? 'done' : 'progress'; };
+/** Được xuất khi có phiếu đã duyệt, không còn NCR mở và không có phiếu Không đạt chưa kiểm lại; ngoại lệ đã duyệt thì ghi rõ. */
+const poShip = (p: any) => (p.open_ncrs || p.failed ? (p.ship_exception ? 'exception' : 'blocked') : p.counts?.approved ? 'ok' : null);
 export default (app: FastifyInstance) => {
   const r = router(app);
   r('GET', '/pos', null, async ({ user, query }) => {
     const p: any[] = []; const s = scope(user, p); let w = s.po; if (query.q) { p.push(`%${String(query.q).slice(0, 100)}%`); w += ` and (po.code||' '||po.product||' '||po.buyer ilike $${p.length} or f.name ilike $${p.length} or exists(select 1 from po_lines l where l.po_id=po.id and l.code ilike $${p.length}))`; }
     if (query.status) { p.push(String(query.status)); w += ` and po.status=$${p.length}`; }
-    return rows(pool, `select po.id,po.code,po.product,po.product_type,po.buyer,po.etd,po.status,f.name factory, (select coalesce(sum(qty),0) from po_lines l where l.po_id=po.id) qty, ${SHIP},
-      (select jsonb_object_agg(status,n) from (select i.status,count(*)::int n from inspection_pos ip join inspections i on i.id=ip.inspection_id where ip.po_id=po.id and i.status<>'cancelled' group by 1) x) counts
-      from purchase_orders po join factories f on f.id=po.factory_id where ${w} order by po.status desc, po.etd nulls last, po.id limit 500`, p);
+    const list = await rows(pool, `select po.id,po.code,po.product,po.product_type,po.factory_id,po.buyer,po.etd,po.status,f.name factory, (select coalesce(sum(qty),0) from po_lines l where l.po_id=po.id) qty, ${SHIP},
+      (select jsonb_object_agg(status,n) from (select i.status,count(*)::int n from inspection_pos ip join inspections i on i.id=ip.inspection_id where ip.po_id=po.id and i.status<>'cancelled' group by 1) x) counts,
+      (select coalesce(jsonb_agg(distinct jsonb_build_object('code',t.code,'name',t.name,'grp',t.grp)),'[]') from inspection_pos ip join inspections i on i.id=ip.inspection_id join templates t on t.id=i.template_id where ip.po_id=po.id and i.status<>'cancelled') types,
+      (select count(*)::int from inspection_pos ip join inspections i on i.id=ip.inspection_id where ip.po_id=po.id and i.status='approved' and i.result is distinct from 'FAIL') passed,
+      (select count(*)::int from inspection_pos ip join inspections i on i.id=ip.inspection_id where ip.po_id=po.id and i.status='approved' and i.result='FAIL' and not exists(select 1 from inspections j where j.status='approved' and j.result is distinct from 'FAIL' and (j.parent_id=i.id or j.ncr_id in(select n.id from ncrs n where n.inspection_id=i.id)))) failed
+      from purchase_orders po join factories f on f.id=po.factory_id where ${w} order by po.status desc, po.etd nulls last, po.id limit 500`, p); return list.map(x => ({ ...x, state: poState(x), ship: poShip(x) }));
   });
   r('GET', '/pos/:id', null, async ({ user, params }) => {
     const id = int(params.id); const po = await loadPo(pool, user, id); const p: any[] = [id]; const s = scope(user, p);
     const [lines, inspections, ncrs, followers, ship] = await Promise.all([rows(pool, 'select * from po_lines where po_id=$1 order by no', [id]),
-      rows(pool, `select i.id,i.code,i.status,i.result,i.due_date,i.progress_done,i.progress_total,t.name template,t.grp,v.version,u.name assignee,u.color from inspection_pos x join inspections i on i.id=x.inspection_id join templates t on t.id=i.template_id join template_versions v on v.id=i.template_version_id join users u on u.id=i.assigned_to where x.po_id=$1 and ${s.insp} order by i.created_at desc`, p),
+      rows(pool, `select i.id,i.code,i.status,i.result,i.due_date,i.progress_done,i.progress_total,t.name template,t.code template_code,t.grp,case when i.status in('submitted','approved') then (select jsonb_build_object('pass',count(*) filter(where a.text_value='PASS')::int,'total',count(*)::int) from inspection_answers a where a.inspection_id=i.id and a.row_id<>'' and a.text_value in('PASS','FAIL')) end score,v.version,u.name assignee,u.color from inspection_pos x join inspections i on i.id=x.inspection_id join templates t on t.id=i.template_id join template_versions v on v.id=i.template_version_id join users u on u.id=i.assigned_to where x.po_id=$1 and ${s.insp} order by i.created_at desc`, p),
       rows(pool, 'select id,code,title,severity,status,created_at from ncrs where po_id=$1 order by created_at desc', [id]), rows(pool, 'select u.id,u.name,u.color from po_followers f join users u on u.id=f.user_id where po_id=$1', [id]), one(pool, `select ${SHIP} from purchase_orders po where id=$1`, [id])]);
     return { ...po, ...ship, lines, inspections, ncrs, followers };
   });

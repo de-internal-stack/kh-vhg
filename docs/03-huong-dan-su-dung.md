@@ -34,7 +34,10 @@ Trình thiết kế mẫu và báo cáo cần màn hình máy tính.
 
 ## Lead: giao và duyệt phiếu
 
-- **Giao kiểm tra**: chọn mẫu, PO, người kiểm tra, hạn.
+- **Tổng quan**: số liệu chung; tab **Báo cáo** thống kê theo tuần, tháng, quý.
+- **Purchase Orders → + Tạo phiếu kiểm tra**: tìm PO, bấm loại kiểm tra, chọn người được giao và hạn rồi **Tạo phiếu**; phiếu vừa tạo mở ra ngay. Muốn gộp nhiều PO hoặc giao nhiều người, bấm dòng **Thêm PO, người kiểm tra hoặc người theo dõi**. Bấm vào một PO để xem thông tin, lịch sử kiểm tra và container.
+- **Đóng container → + Tạo lệnh đóng**: chọn PO, nhập số container (nếu có), ngày đóng và QC; số container và ngày đóng được điền sẵn vào phiếu.
+- **Nhân sự QC**: số phiếu đang làm, quá hạn, đã nộp của từng người.
 - **Phiếu chờ duyệt**: xem dữ liệu, ảnh, báo cáo rồi **Duyệt phiếu** hoặc **Trả lại** kèm lý do. Phiếu còn NCR mở chỉ duyệt được bằng **Duyệt ngoại lệ** kèm lý do.
 - PO còn NCR mở bị chặn xuất hàng cho đến khi đóng NCR hoặc có duyệt ngoại lệ.
 - **Thông tin và lịch sử → Kiểm tra**: xác nhận hồ sơ và ảnh không bị thay đổi sau khi duyệt.

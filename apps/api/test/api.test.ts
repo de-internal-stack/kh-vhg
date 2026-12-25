@@ -34,6 +34,9 @@ test('Giao phiếu theo PO, khóa V1; phát hành V2 không ảnh hưởng', asy
   S.i2 = await give(); const a = await ok('dly', 'GET', `/inspections/${S.i1.id}`), b = await ok('dly', 'GET', `/inspections/${S.i2.id}`); assert.equal(a.version, 1); assert.equal(b.version, 2); assert.equal(a.data.t[0].std, 100); assert.equal(b.data.t[0].std, 999);
   await assert.rejects(pool.query('update inspections set template_version_id=$1 where id=$2', [v2.id, S.i1.id]), /đã khóa/); const t = await ok('admin', 'GET', `/templates/${S.t.id}`); assert.deepEqual(t.versions.map((v: any) => v.status), ['published', 'archived']);
 });
+test('Lệnh đóng container điền sẵn số container và ngày đóng', async () => {
+  const t = (await ok('tin', 'GET', '/templates')).find((x: any) => x.code === '11F-LCR'); const r = await ok('tin', 'POST', '/inspections', { templateId: t.id, poIds: [S.po], assignees: [S.p['D.Ly']], dueDate: '2027-01-12', loadDate: '2027-01-12', containerNo: ' csqu3054383 ' }); const g = await ok('dly', 'GET', `/inspections/${r.items[0].id}`); assert.equal(g.data.no, 'CSQU3054383'); assert.equal(g.data.d, '2027-01-12');
+});
 test('Đồng bộ: idempotent, xung đột, từ chối kết quả giả, ảnh thiếu', async () => {
   const id = S.i1.id; let g = await ok('dly', 'GET', `/inspections/${id}`); const data = { ...g.data, loai: 'A', cc: 'PASS', mat: 'QC cố ghi', t: [{ _id: 'r1', v: 101, std: 101, k: 'PASS' }, { _id: 'r2', v: 50.3 }] }; const op = randomUUID();
   const r1 = await sync('dly', id, 'save', g.rev, data, op); assert.equal(r1.b.status, 'ok'); assert.equal(r1.b.result, 'FAIL', 'server tự tính lại'); const r2 = await sync('dly', id, 'save', g.rev, data, op); assert.equal(r2.b.replay, true); assert.equal(r2.b.rev, r1.b.rev);
